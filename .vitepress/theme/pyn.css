@@ -193,8 +193,26 @@
 }
 
 .VPNavBarTitle .pyn-docs-label {
-  margin-left: 0.25em;
-  white-space: pre;
   color: var(--vp-c-text-2);
   font-weight: 500;
+}
+
+/* Visual separators in the header: PYN | Docs | product | product. */
+.VPNavBar .pyn-sep {
+  color: var(--pyn-text-muted);
+  font-weight: 400;
+  user-select: none;
+}
+
+.VPNavBarTitle .pyn-sep {
+  margin: 0 0.6em;
+}
+
+/* Beside the sidebar the title sits in its own column, so the picker needs no leading separator. */
+.VPNavBar .pyn-picker > .pyn-sep {
+  margin-left: 0.6em;
+}
+
+.VPNavBar.has-sidebar .pyn-picker > .pyn-sep {
+  display: none;
 }

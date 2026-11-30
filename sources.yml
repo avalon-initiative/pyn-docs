@@ -1,6 +1,6 @@
 # Products whose docs/ the site publishes; each is served under /<id>/<version>/.
 - id: server
-  name: Server and CLI
+  name: "Server & CLI"
   # Repository web address, and the code host's link shapes: {web}, {n} (issue number), {ref}, {path}.
   web: https://github.com/avalon-initiative/pyn
   issueUrl: "{web}/issues/{n}"
@@ -25,7 +25,7 @@
     - ci.md
     - phase-1.md
 - id: web
-  name: Web app
+  name: "Web App"
   web: https://github.com/avalon-initiative/pyn-web
   issueUrl: "{web}/issues/{n}"
   fileUrl: "{web}/blob/{ref}/{path}"
