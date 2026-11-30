@@ -77,6 +77,12 @@ export default defineConfig({
     theme: createCssVariablesTheme({ name: 'pyn', variablePrefix: '--shiki-' }),
     config: sourceMarkdown(product),
   },
+  // A proxy may drop a folder URL's trailing slash; put it back before the router resolves the page.
+  transformHead({ pageData }) {
+    if (pageData.relativePath !== 'index.md' && !pageData.relativePath.endsWith('/index.md')) return
+    const fix = "if(!location.pathname.endsWith('/'))history.replaceState(history.state,'',location.pathname+'/'+location.search+location.hash)"
+    return [['script', {}, fix]]
+  },
   transformPageData(page) {
     const fm = page.frontmatter
     if (Array.isArray(fm.features)) fm.features = fm.features.map(resolveFeature)

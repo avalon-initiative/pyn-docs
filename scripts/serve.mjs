@@ -46,14 +46,15 @@ async function isFile(f) {
   }
 }
 
-// Clean URLs: /a/b is a/b.html, /a/b/ is a/b/index.html. Returns the file, a redirect, or null.
+// Clean URLs: /a/b is a/b.html, /a/b/ and /a/b (when a/b is a folder) are a/b/index.html. Returns the file or null.
+// A folder is served without a redirect, since a proxy may strip the slash such a redirect adds.
 async function resolve(dir, rel) {
   const base = path.join(dir, rel)
   if (!base.startsWith(dir)) return null
   if (rel === '' || rel.endsWith('/')) return (await isFile(path.join(base, 'index.html'))) ? { file: path.join(base, 'index.html') } : null
   if (await isFile(base)) return { file: base }
   if (await isFile(`${base}.html`)) return { file: `${base}.html` }
-  if (await isFile(path.join(base, 'index.html'))) return { slash: true }
+  if (await isFile(path.join(base, 'index.html'))) return { file: path.join(base, 'index.html') }
   return null
 }
 
@@ -138,11 +139,9 @@ export function createHandler(siteDir) {
         if (!product.versions.some((v) => v.id === second)) return notFound(req, res)
         dir = path.join(siteDir, product.id, second)
         rel = rest.join('/')
-        if (rest.length === 0) return redirect(res, `${urlPath}/${url.search}`)
       }
       const found = await resolve(dir, rel)
       if (!found) return notFound(req, res, product ? dir : undefined)
-      if (found.slash) return redirect(res, `${urlPath}/${url.search}`)
       return send(req, res, 200, found.file, urlPath)
     } catch (err) {
       console.error(`serve: ${req.url}: ${err.message}`)
