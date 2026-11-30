@@ -134,10 +134,13 @@ a link to a build in `$PYN_DOCS_DATA/builds`.
   is served as its index.
 - The sidebar comes from the source's `docs/_nav.yml` when it has one, otherwise from the fallback in `nav/`. The format
   is a list of sections, each with ordered pages; a page is a path relative to `docs/` or `{ path, title }`, and an entry
-  can also be a nested section (`{ section, pages }`). Every section is collapsible: top-level sections start open,
-  nested ones closed, and `collapsed: true|false` on a section overrides that. Page titles
+  can also be a nested section (`{ section, pages }`). Every section is collapsible and starts closed (`collapsed: false`
+  keeps one open); the section holding the current page opens itself, and a section the reader opens or closes keeps
+  that state for the browser session. Page titles
   come from the `title` front matter, else the first heading. A listed page that is missing, and a published page that
   is not listed, are reported as warnings.
+- In prose the product name renders as bold **PYN**; code, paths and package names (`pyn commit`, `pyn.toml`,
+  `pyn-web`) stay as written. Titles, descriptions and the sidebar use PYN too.
 - At build time a bare issue reference (`#245`, `decision #1137`) becomes a link to the source repository's issue, and a
   relative link that leaves `docs/`, or points at a page that is not published, becomes a link to that file in the
   source repository at the version's branch or tag. Both links come from the source's `issueUrl` and `fileUrl`

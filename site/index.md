@@ -1,6 +1,7 @@
 ---
 layout: home
-title: pyn docs
+title: PYN Docs
+titleTemplate: false
 pynHero:
   eyebrow: pyn documentation
   heading: Merge what can be merged, lock what shouldn't be.

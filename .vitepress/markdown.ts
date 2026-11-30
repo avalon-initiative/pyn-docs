@@ -1,5 +1,6 @@
 import path from 'node:path'
 import type { MarkdownRenderer } from 'vitepress'
+import { BRAND } from './brand'
 import { fillUrl, type Product } from './products'
 
 type Token = ReturnType<MarkdownRenderer['parse']>[number]
@@ -74,10 +75,38 @@ function commonMarkHtmlBlocks(md: MarkdownRenderer) {
   if (html) md.block.ruler.at('html_block', html.fn as never, { alt: ['reference', 'blockquote'] })
 }
 
+// Splits a text token so each bare product name becomes **PYN**; code spans are their own tokens and stay as written.
+function brandTokens(text: string, Ctor: TokenCtor): Token[] | null {
+  const parts = text.split(BRAND)
+  if (parts.length === 1) return null
+  const out: Token[] = []
+  const add = (type: string, tag: string, nesting: number, content = '') => {
+    const t = new Ctor(type, tag, nesting)
+    t.content = content
+    out.push(t)
+  }
+  parts.forEach((part, i) => {
+    if (i > 0) {
+      add('strong_open', 'strong', 1)
+      add('text', '', 0, 'PYN')
+      add('strong_close', 'strong', -1)
+    }
+    if (part) add('text', '', 0, part)
+  })
+  return out
+}
+
 // A product build's pages are its docs/ at the source root; the landing build passes no product.
 export function sourceMarkdown(product?: Product) {
   return (md: MarkdownRenderer) => {
     commonMarkHtmlBlocks(md)
+    md.core.ruler.push('pyn_brand', (state) => {
+      const Ctor = state.Token as unknown as TokenCtor
+      for (const block of state.tokens) {
+        if (block.type !== 'inline' || !block.children) continue
+        block.children = block.children.flatMap((t) => (t.type === 'text' ? (brandTokens(t.content, Ctor) ?? [t]) : [t]))
+      }
+    })
     if (!product) return
     md.core.ruler.push('pyn_source_links', (state) => {
       const page = (state.env as Env).relativePath ?? ''

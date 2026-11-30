@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 import { writeApiPages } from './api-page.mjs'
 
+// The product name in navigation is PYN; see .vitepress/brand.ts.
+const brandText = (text) => text.replace(/(?<![\w./@~-])pyn(?![\w-]|\.\w|\/)/gi, 'PYN')
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const IMAGE = /\.(png|jpe?g|gif|svg|webp|avif)$/i
 
@@ -90,13 +93,13 @@ export async function prepare(source, { src, outDir, ref }) {
   const ownNav = path.join(src, '_nav.yml')
   const navFile = existsSync(ownNav) ? ownNav : path.resolve(root, source.fallbackNav)
   const listed = new Set()
-  // A nav entry is a page path, {path, title}, or a nested {section, pages, collapsed}. Every group is collapsible:
-  // top-level groups start open and nested ones closed unless `collapsed` says otherwise.
-  const group = (section, nested) => {
+  // A nav entry is a page path, {path, title}, or a nested {section, pages, collapsed}. Every group is collapsible and
+  // starts closed unless `collapsed: false`; the group holding the current page opens itself.
+  const group = (section) => {
     const items = []
     for (const entry of section.pages ?? []) {
       if (entry && typeof entry === 'object' && entry.section) {
-        const sub = group(entry, true)
+        const sub = group(entry)
         if (sub) items.push(sub)
         continue
       }
@@ -107,11 +110,11 @@ export async function prepare(source, { src, outDir, ref }) {
         continue
       }
       listed.add(rel)
-      items.push({ text: (typeof entry === 'object' && entry.title) || page.title, link: pageLink(page.out) })
+      items.push({ text: brandText((typeof entry === 'object' && entry.title) || page.title), link: pageLink(page.out) })
     }
-    return items.length ? { text: section.section, collapsed: section.collapsed ?? nested, items } : null
+    return items.length ? { text: brandText(section.section), collapsed: section.collapsed ?? true, items } : null
   }
-  const sidebar = (parse(await readFile(navFile, 'utf8')) ?? []).map((s) => group(s, false)).filter(Boolean)
+  const sidebar = (parse(await readFile(navFile, 'utf8')) ?? []).map((s) => group(s)).filter(Boolean)
   for (const rel of pages.keys()) {
     if (!listed.has(rel)) console.warn(`${source.id}: ${rel} is published but not in ${path.basename(navFile)}`)
   }

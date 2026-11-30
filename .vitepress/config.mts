@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { createCssVariablesTheme } from 'shiki/core'
 import { parse } from 'yaml'
 import { defineConfig, type DefaultTheme } from 'vitepress'
+import { BRAND, brandText } from './brand'
 import { sourceMarkdown } from './markdown'
 import { loadBuild } from './products'
 
@@ -31,7 +32,10 @@ function sectionLink(name: unknown): string | undefined {
 }
 
 // Landing entries name a section instead of a page, so they follow the source's nav.
-function resolveFeature(feature: Record<string, unknown>) {
+function resolveFeature(input: Record<string, unknown>) {
+  const feature = { ...input }
+  for (const key of ['title', 'details'] as const)
+    if (typeof feature[key] === 'string') feature[key] = (feature[key] as string).replace(BRAND, '<strong>PYN</strong>')
   if (!feature.section) return feature
   const link = sectionLink(feature.section)
   return link
@@ -54,9 +58,9 @@ const ignoreDeadLinks = build.strict
     ]
 
 export default defineConfig({
-  title: 'pyn docs',
-  titleTemplate: product ? `:title | ${product.name} ${version?.label ?? ''}`.trimEnd() : ':title | pyn docs',
-  description: 'Documentation for pyn: merge what can be merged, lock what shouldn\'t be.',
+  title: 'PYN Docs',
+  titleTemplate: product ? `:title | ${product.name} ${version?.label ?? ''}`.trimEnd() : ':title | PYN Docs',
+  description: 'Documentation for PYN: merge what can be merged, lock what shouldn\'t be.',
   lang: 'en',
   base: build.base,
   srcDir: build.srcDir,
@@ -85,6 +89,11 @@ export default defineConfig({
   },
   transformPageData(page) {
     const fm = page.frontmatter
+    page.title = brandText(page.title)
+    page.description = brandText(page.description)
+    if (typeof fm.title === 'string') fm.title = brandText(fm.title)
+    if (typeof fm.description === 'string') fm.description = brandText(fm.description)
+    if (fm.pynHero) for (const key of ['eyebrow', 'heading', 'lede'] as const) if (typeof fm.pynHero[key] === 'string') fm.pynHero[key] = brandText(fm.pynHero[key])
     if (Array.isArray(fm.features)) fm.features = fm.features.map(resolveFeature)
     if (Array.isArray(fm.pynHero?.actions)) fm.pynHero.actions = fm.pynHero.actions.map(resolveAction).filter((a: Record<string, unknown>) => a.link)
   },
