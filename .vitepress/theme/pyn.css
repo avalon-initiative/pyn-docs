@@ -183,3 +183,18 @@
   line-height: 20px;
   color: var(--docsearch-muted-color);
 }
+
+/* The header wordmark, as in the web app's top bar. */
+.VPNavBarTitle .title > span:not(.pyn-docs-label) {
+  font-family: var(--pyn-font-display);
+  font-variant-ligatures: var(--pyn-display-ligatures);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.VPNavBarTitle .pyn-docs-label {
+  margin-left: 0.25em;
+  white-space: pre;
+  color: var(--vp-c-text-2);
+  font-weight: 500;
+}

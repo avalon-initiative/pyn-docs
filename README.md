@@ -133,7 +133,9 @@ a link to a build in `$PYN_DOCS_DATA/builds`.
   `audience: maintainer` in their front matter, and the source's `skip` list in `sources.yml`. A folder's `README.md`
   is served as its index.
 - The sidebar comes from the source's `docs/_nav.yml` when it has one, otherwise from the fallback in `nav/`. The format
-  is a list of sections, each with ordered pages; a page is a path relative to `docs/` or `{ path, title }`. Page titles
+  is a list of sections, each with ordered pages; a page is a path relative to `docs/` or `{ path, title }`, and an entry
+  can also be a nested section (`{ section, pages }`). Every section is collapsible: top-level sections start open,
+  nested ones closed, and `collapsed: true|false` on a section overrides that. Page titles
   come from the `title` front matter, else the first heading. A listed page that is missing, and a published page that
   is not listed, are reported as warnings.
 - At build time a bare issue reference (`#245`, `decision #1137`) becomes a link to the source repository's issue, and a

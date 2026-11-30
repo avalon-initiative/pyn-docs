@@ -41,12 +41,14 @@ function outPath(rel, files) {
   return files.includes(index) ? rel : index
 }
 
+const flatItems = (items) => items.flatMap((i) => (i.items ? flatItems(i.items) : [i]))
+
 // Links are relative to the build's base (/<id>/<version>/).
 function pageLink(out) {
   return `/${out.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`
 }
 
-const REQUIRED = ['id', 'name', 'web', 'issueUrl', 'fileUrl', 'icon', 'git', 'branch', 'docs', 'tags', 'local', 'fallbackNav']
+const REQUIRED = ['id', 'name', 'web', 'issueUrl', 'fileUrl', 'git', 'branch', 'docs', 'tags', 'local', 'fallbackNav']
 
 export function checkSource(source) {
   const missing = REQUIRED.filter((key) => !source[key])
@@ -88,10 +90,16 @@ export async function prepare(source, { src, outDir, ref }) {
   const ownNav = path.join(src, '_nav.yml')
   const navFile = existsSync(ownNav) ? ownNav : path.resolve(root, source.fallbackNav)
   const listed = new Set()
-  const sidebar = []
-  for (const section of parse(await readFile(navFile, 'utf8')) ?? []) {
+  // A nav entry is a page path, {path, title}, or a nested {section, pages, collapsed}. Every group is collapsible:
+  // top-level groups start open and nested ones closed unless `collapsed` says otherwise.
+  const group = (section, nested) => {
     const items = []
     for (const entry of section.pages ?? []) {
+      if (entry && typeof entry === 'object' && entry.section) {
+        const sub = group(entry, true)
+        if (sub) items.push(sub)
+        continue
+      }
       const rel = typeof entry === 'string' ? entry : entry.path
       const page = pages.get(rel)
       if (!page) {
@@ -101,8 +109,9 @@ export async function prepare(source, { src, outDir, ref }) {
       listed.add(rel)
       items.push({ text: (typeof entry === 'object' && entry.title) || page.title, link: pageLink(page.out) })
     }
-    if (items.length) sidebar.push({ text: section.section, items })
+    return items.length ? { text: section.section, collapsed: section.collapsed ?? nested, items } : null
   }
+  const sidebar = (parse(await readFile(navFile, 'utf8')) ?? []).map((s) => group(s, false)).filter(Boolean)
   for (const rel of pages.keys()) {
     if (!listed.has(rel)) console.warn(`${source.id}: ${rel} is published but not in ${path.basename(navFile)}`)
   }
@@ -112,7 +121,7 @@ export async function prepare(source, { src, outDir, ref }) {
   // Older sources may have no docs/README.md: the version's home lists the sidebar.
   if (![...pages.values()].some((p) => p.out === 'index.md')) {
     const list = sidebar
-      .map((s) => `## ${s.text}\n\n${s.items.map((i) => `- [${i.text}](${i.link})`).join('\n')}`)
+      .map((s) => `## ${s.text}\n\n${flatItems(s.items).map((i) => `- [${i.text}](${i.link})`).join('\n')}`)
       .join('\n\n')
     await writeFile(path.join(pagesDir, 'index.md'), `---\ntitle: ${source.name}\n---\n\n# ${source.name}\n\n${list}\n`)
   }
@@ -123,7 +132,6 @@ export async function prepare(source, { src, outDir, ref }) {
     web: source.web,
     issueUrl: source.issueUrl,
     fileUrl: source.fileUrl,
-    icon: source.icon,
     ref,
     docs: source.docs,
     skipped,

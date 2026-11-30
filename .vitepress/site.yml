@@ -1,0 +1,5 @@
+# Site-wide settings. The header's top-right link goes to the organisation that hosts every product's repository.
+social:
+  icon: github
+  link: https://github.com/avalon-initiative
+  label: avalon-initiative on GitHub

@@ -8,7 +8,6 @@ export interface Product {
   /** Templates with {web}, {n}, {ref} and {path}. */
   issueUrl: string
   fileUrl: string
-  icon: string
   /** The branch or tag the pages were taken from. */
   ref: string
   docs: string
@@ -26,7 +25,6 @@ export interface ProductLink {
   id: string
   name: string
   web: string
-  icon: string
   sidebar: DefaultTheme.SidebarItem[]
 }
 

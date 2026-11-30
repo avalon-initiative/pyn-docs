@@ -5,8 +5,6 @@
   web: https://github.com/avalon-initiative/pyn
   issueUrl: "{web}/issues/{n}"
   fileUrl: "{web}/blob/{ref}/{path}"
-  # Social link icon in the top bar (a VitePress icon name).
-  icon: github
   git: https://github.com/avalon-initiative/pyn.git
   branch: main
   docs: docs
@@ -31,7 +29,6 @@
   web: https://github.com/avalon-initiative/pyn-web
   issueUrl: "{web}/issues/{n}"
   fileUrl: "{web}/blob/{ref}/{path}"
-  icon: github
   git: https://github.com/avalon-initiative/pyn-web.git
   branch: main
   docs: docs
