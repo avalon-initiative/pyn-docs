@@ -5,10 +5,11 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "prepare-content": "node scripts/prepare-content.mjs",
-    "dev": "npm run prepare-content && vitepress dev",
-    "build": "npm run prepare-content && vitepress build",
-    "preview": "vitepress preview",
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/refresh.mjs --once --local",
+    "refresh": "node scripts/refresh.mjs",
+    "start": "node scripts/serve.mjs --refresh",
+    "preview": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "a11y": "node scripts/a11y.mjs"
   },
@@ -24,5 +25,8 @@
     "vitepress": "^1.6.4",
     "vue": "^3.5.46",
     "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

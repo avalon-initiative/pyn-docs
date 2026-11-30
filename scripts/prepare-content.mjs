@@ -1,5 +1,5 @@
-// Copies each product's docs/ into site/<id>/ (pages and images) and site/public/<id>/ (other files),
-// and writes site/<id>/.source.json with the sidebar and the pages left out.
+// Copies one product's docs/ into a build's source directory (pages and images) and its public/ (other files),
+// and writes .source.json there with the sidebar and the pages left out.
 import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -8,7 +8,6 @@ import { parse } from 'yaml'
 import { writeApiPages } from './api-page.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const siteDir = path.join(root, 'site')
 const IMAGE = /\.(png|jpe?g|gif|svg|webp|avif)$/i
 
 const MANIFEST = '.source.json'
@@ -42,23 +41,25 @@ function outPath(rel, files) {
   return files.includes(index) ? rel : index
 }
 
-function pageLink(id, out) {
-  return `/${id}/${out.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`
+// Links are relative to the build's base (/<id>/<version>/).
+function pageLink(out) {
+  return `/${out.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`
 }
 
-const REQUIRED = ['id', 'name', 'web', 'issueUrl', 'fileUrl', 'icon', 'branch', 'docs', 'local', 'fallbackNav']
+const REQUIRED = ['id', 'name', 'web', 'issueUrl', 'fileUrl', 'icon', 'git', 'branch', 'docs', 'tags', 'local', 'fallbackNav']
 
-async function prepare(source) {
+export function checkSource(source) {
   const missing = REQUIRED.filter((key) => !source[key])
   if (missing.length) throw new Error(`${source.id ?? 'source'}: sources.yml lacks ${missing.join(', ')}`)
-  const src = process.env[source.local.env] || path.resolve(root, source.local.default)
-  if (!existsSync(src)) {
-    throw new Error(`${source.id}: docs source ${src} not found; set ${source.local.env}`)
-  }
-  const pagesDir = path.join(siteDir, source.id)
-  const publicDir = path.join(siteDir, 'public', source.id)
+}
+
+// src: the docs directory; outDir: the build's source directory; ref: the branch or tag the files link to.
+export async function prepare(source, { src, outDir, ref }) {
+  checkSource(source)
+  if (!existsSync(src)) throw new Error(`${source.id}: docs source ${src} not found`)
+  const pagesDir = outDir
+  const publicDir = path.join(outDir, 'public')
   await rm(pagesDir, { recursive: true, force: true })
-  await rm(publicDir, { recursive: true, force: true })
 
   const files = await walk(src)
   const skipList = new Set(source.skip ?? [])
@@ -98,7 +99,7 @@ async function prepare(source) {
         continue
       }
       listed.add(rel)
-      items.push({ text: (typeof entry === 'object' && entry.title) || page.title, link: pageLink(source.id, page.out) })
+      items.push({ text: (typeof entry === 'object' && entry.title) || page.title, link: pageLink(page.out) })
     }
     if (items.length) sidebar.push({ text: section.section, items })
   }
@@ -106,7 +107,15 @@ async function prepare(source) {
     if (!listed.has(rel)) console.warn(`${source.id}: ${rel} is published but not in ${path.basename(navFile)}`)
   }
 
-  await writeApiPages(source, { docsDir: src, outDir: pagesDir, sidebar, link: (out) => pageLink(source.id, out) })
+  await mkdir(pagesDir, { recursive: true })
+  await writeApiPages(source, { docsDir: src, outDir: pagesDir, sidebar, link: (out) => pageLink(out) })
+  // Older sources may have no docs/README.md: the version's home lists the sidebar.
+  if (![...pages.values()].some((p) => p.out === 'index.md')) {
+    const list = sidebar
+      .map((s) => `## ${s.text}\n\n${s.items.map((i) => `- [${i.text}](${i.link})`).join('\n')}`)
+      .join('\n\n')
+    await writeFile(path.join(pagesDir, 'index.md'), `---\ntitle: ${source.name}\n---\n\n# ${source.name}\n\n${list}\n`)
+  }
 
   const manifest = {
     id: source.id,
@@ -115,15 +124,12 @@ async function prepare(source) {
     issueUrl: source.issueUrl,
     fileUrl: source.fileUrl,
     icon: source.icon,
-    branch: source.branch,
+    ref,
     docs: source.docs,
     skipped,
     sidebar,
   }
-  await mkdir(pagesDir, { recursive: true })
   await writeFile(path.join(pagesDir, MANIFEST), JSON.stringify(manifest, null, 2) + '\n')
-  console.log(`${source.id}: ${pages.size} pages from ${src} (${skipped.length} skipped, nav from ${path.relative(root, navFile) || navFile})`)
+  console.log(`${source.id}@${ref}: ${pages.size} pages (${skipped.length} skipped, nav from ${path.relative(root, navFile) || navFile})`)
+  return manifest
 }
-
-const sources = parse(await readFile(path.join(root, 'sources.yml'), 'utf8'))
-for (const source of sources) await prepare(source)

@@ -1,42 +1,35 @@
-// Serves .vitepress/dist on 127.0.0.1 and runs axe (WCAG 2 A and AA) on each page in light and dark.
+// Serves the local build (npm run build) on 127.0.0.1 and runs axe (WCAG 2 A and AA) on each page in light and dark.
 // Exits 1 on any violation. Needs a build with PYN_DOCS_FIXTURES=1 and a Playwright Chromium.
 // Usage: node scripts/a11y.mjs [/path ...]
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { chromium } from 'playwright'
+import { dataDir } from './refresh.mjs'
+import { createHandler } from './serve.mjs'
 
-const dist = fileURLToPath(new URL('../.vitepress/dist', import.meta.url))
+const siteDir = path.join(dataDir, 'site')
 const pages = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ['/', '/server/quickstart', '/server/concepts/branches', '/server/concepts/git-compatibility', '/server/api', '/server/api-operations', '/a11y-fixture']
+  : [
+      '/',
+      '/server/main/quickstart',
+      '/server/main/concepts/branches',
+      '/server/main/concepts/git-compatibility',
+      '/server/main/api',
+      '/server/main/api-operations',
+      '/web/main/image',
+      '/a11y-fixture',
+    ]
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 
-// The clean URL /a/b is served from a/b.html, /a/ from a/index.html.
-function resolveFile(urlPath) {
-  const rel = decodeURIComponent(urlPath.split('?')[0]).replace(/^\/+/, '')
-  const base = path.join(dist, path.normalize(rel))
-  if (!base.startsWith(dist)) return null
-  for (const f of [base, `${base}.html`, path.join(base, 'index.html')]) {
-    if (existsSync(f) && statSync(f).isFile()) return f
-  }
-  return null
-}
-
-if (!existsSync(path.join(dist, 'index.html'))) {
-  console.error(`No build in ${dist}; run PYN_DOCS_FIXTURES=1 npm run build first.`)
+if (!existsSync(path.join(siteDir, 'versions.json'))) {
+  console.error(`No build in ${siteDir}; run PYN_DOCS_FIXTURES=1 npm run build first.`)
   process.exit(1)
 }
 
-const server = createServer((req, res) => {
-  const file = resolveFile(req.url ?? '/')
-  res.writeHead(file ? 200 : 404, { 'content-type': (file && TYPES[path.extname(file)]) || 'application/octet-stream' })
-  if (file) createReadStream(file).pipe(res)
-  else res.end('not found')
-})
+const server = createServer(createHandler(siteDir))
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const origin = `http://127.0.0.1:${server.address().port}`
 

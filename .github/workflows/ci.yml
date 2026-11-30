@@ -26,12 +26,18 @@ jobs:
         with:
           path: pyn-docs
 
-      # The docs source, as the sibling checkout the build reads by default (../pyn/docs).
+      # The docs sources, as the sibling checkouts the build reads by default (../pyn/docs, ../pyn-web/docs).
       - name: Checkout pyn
         uses: actions/checkout@v7
         with:
           repository: avalon-initiative/pyn
           path: pyn
+
+      - name: Checkout pyn-web
+        uses: actions/checkout@v7
+        with:
+          repository: avalon-initiative/pyn-web
+          path: pyn-web
 
       - uses: actions/setup-node@v7
         with:
@@ -47,13 +53,87 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      # Fails on dead internal links.
+      # Each product's main from the local checkouts, plus the landing page with the fixture page; fails on dead
+      # internal links.
       - name: Build
         run: npm run build
+        env:
+          PYN_DOCS_FIXTURES: "1"
 
       # The browser is installed here only; the check fails on any WCAG 2 A or AA violation, light and dark.
       - name: Accessibility
         run: |
           npx playwright install --with-deps chromium
-          PYN_DOCS_FIXTURES=1 npm run build
           npm run a11y
+
+  # Images are built by CI only. This builds it without pushing and runs it as deployed (read-only root, tmpfs /tmp,
+  # a data volume, no capabilities), reading the checked-out docs so the check needs no fetches.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          path: pyn-docs
+
+      - name: Checkout pyn
+        uses: actions/checkout@v7
+        with:
+          repository: avalon-initiative/pyn
+          path: pyn
+
+      - name: Checkout pyn-web
+        uses: actions/checkout@v7
+        with:
+          repository: avalon-initiative/pyn-web
+          path: pyn-web
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: pyn-docs
+          push: false
+          load: true
+          tags: pyn-docs:ci
+          secrets: |
+            npm_token=${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: |
+          docker volume create pyn-docs-ci
+          docker run --detach --name pyn-docs \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            --volume pyn-docs-ci:/data \
+            --volume "$PWD/pyn/docs:/src/pyn/docs:ro" \
+            --volume "$PWD/pyn-web/docs:/src/pyn-web/docs:ro" \
+            --env PYN_DOCS_SOURCE=/src/pyn/docs \
+            --env PYN_DOCS_WEB_SOURCE=/src/pyn-web/docs \
+            pyn-docs:ci
+          get() { docker exec pyn-docs wget -q -O - "http://127.0.0.1:8080$1"; }
+          ready=
+          for _ in $(seq 1 90); do
+            if get /healthz 2>/dev/null | grep -q '"ready":true'; then ready=1; break; fi
+            sleep 2
+          done
+          status=0
+          if [ -z "$ready" ]; then echo "::error::the site did not become ready"; status=1; fi
+          for path in / /server/ /server/main/quickstart /web/ /web/main/trust-boundary /versions.json; do
+            if get "$path" > /dev/null; then echo "ok   $path"; else echo "::error::GET $path failed"; status=1; fi
+          done
+          docker logs pyn-docs
+          exit "$status"
+
+      - name: Health
+        run: |
+          for _ in $(seq 1 20); do
+            health=$(docker inspect --format '{{.State.Health.Status}}' pyn-docs)
+            [ "$health" = healthy ] && exit 0
+            sleep 3
+          done
+          echo "::error::container health is $health"
+          exit 1

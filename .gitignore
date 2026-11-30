@@ -1,7 +1,4 @@
 node_modules/
 .vitepress/cache/
-.vitepress/dist/
-# Prepared by scripts/prepare-content.mjs: every subdirectory of site/ except public/, and public/'s subdirectories.
-/site/*/
-!/site/public/
-/site/public/*/
+# Local builds and their state (npm run build); the served site is .data/site.
+.data/
