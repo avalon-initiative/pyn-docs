@@ -18,7 +18,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@scalar/api-reference": "1.78.1",
     "@scalar/use-hooks": "0.4.25",
-    "@types/node": "^22.20.7",
+    "@types/node": "^25.9.12",
     "playwright": "^1.65.1",
     "shiki": "^2.5.0",
     "typescript": "^7.0.2",
