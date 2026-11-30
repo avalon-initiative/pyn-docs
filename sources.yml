@@ -16,6 +16,8 @@
     default: ../pyn/docs
   # Used when the source has no docs/_nav.yml.
   fallbackNav: nav/server.yml
+  # OpenAPI document in the docs directory, rendered as the HTTP API reference.
+  openapi: generated/openapi.json
   # Maintainer-only pages, until every page carries `audience` front matter.
   skip:
     - releasing.md
