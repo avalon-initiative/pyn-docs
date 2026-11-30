@@ -1,8 +1,8 @@
 <!-- VitePress 1.6's VPSidebarItem, changed so a group header without a link is the only button (no nested focusable caret),
-     announces aria-expanded and toggles on Space too. Swapped in by the alias in config.mts. -->
+     announces aria-expanded, toggles on Space too and remembers open groups. Swapped in by the alias in config.mts. -->
 <script setup lang="ts">
 import type { DefaultTheme } from 'vitepress/theme'
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useSidebarControl } from 'vitepress/dist/client/theme-default/composables/sidebar'
 import VPLink from 'vitepress/dist/client/theme-default/components/VPLink.vue'
 
@@ -44,16 +44,39 @@ const classes = computed(() => [
   { 'has-active': hasActiveLink.value }
 ])
 
+// A group the reader opens or closes keeps that state for the browser session, across pages and builds.
+const memoryKey = computed(() => `pyn-sidebar:${props.depth}:${props.item.text}`)
+
+onMounted(() => {
+  if (!collapsible.value || hasActiveLink.value) return
+  let stored: string | null = null
+  try {
+    stored = sessionStorage.getItem(memoryKey.value)
+  } catch {
+    return
+  }
+  if (stored !== null) collapsed.value = stored !== 'open'
+})
+
+function toggleAndRemember() {
+  toggle()
+  try {
+    sessionStorage.setItem(memoryKey.value, collapsed.value ? 'closed' : 'open')
+  } catch {
+    // Storage can be unavailable (private mode); the toggle still works.
+  }
+}
+
 function onItemInteraction(e: MouseEvent | Event) {
   if ('key' in e) {
     if (e.key !== 'Enter' && e.key !== ' ') return
     e.preventDefault()
   }
-  !props.item.link && toggle()
+  !props.item.link && toggleAndRemember()
 }
 
 function onCaretClick() {
-  props.item.link && toggle()
+  props.item.link && toggleAndRemember()
 }
 </script>
 
