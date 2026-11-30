@@ -150,3 +150,36 @@
     padding: 0 64px;
   }
 }
+
+/* Inline code keeps 4.5:1 on every surface: body-coloured on the code tint (callouts tinted it twice and
+   coloured it), and without the tint inside a link, where it reads at the link's own contrast. */
+.vp-doc .custom-block[class] :not(pre) > code {
+  color: var(--vp-c-text-1);
+  background-color: var(--vp-code-bg);
+}
+
+.vp-doc a[href] > code,
+.vp-doc .custom-block[class] a[href] > code {
+  color: inherit;
+  background-color: transparent;
+}
+
+/* The search button's visible text must be part of its name ("Search"): the K key hint is drawn as generated
+   content, as VitePress already draws Ctrl or the command sign, so it is not text axe or a reader sees. */
+.DocSearch-Button .DocSearch-Button-Key:last-child {
+  position: relative;
+  visibility: hidden;
+}
+
+.DocSearch-Button .DocSearch-Button-Key:last-child::after {
+  content: 'K';
+  position: absolute;
+  inset: -1px -1px -1px 0;
+  visibility: visible;
+  border: 1px solid var(--vp-c-divider);
+  border-left: none;
+  border-radius: 0 4px 4px 0;
+  padding: 0 6px 0 2px;
+  line-height: 20px;
+  color: var(--docsearch-muted-color);
+}
