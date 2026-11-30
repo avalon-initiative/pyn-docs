@@ -117,7 +117,10 @@ export async function buildProduct({ source, docsDir, ref, version, outDir, work
   return product
 }
 
-// products: [{ id, name, web, icon, version, sidebar }] with each product's newest version.
+const prefixLinks = (items, prefix) =>
+  items.map((i) => (i.items ? { ...i, items: prefixLinks(i.items, prefix) } : { ...i, link: `${prefix}${i.link}` }))
+
+// products: [{ id, name, web, version, sidebar }] with each product's newest version.
 export async function buildLanding({ products, outDir, work, strict }) {
   const dir = await workRoot(work)
   const srcDir = path.join(dir, 'src')
@@ -127,8 +130,7 @@ export async function buildLanding({ products, outDir, work, strict }) {
     id: p.id,
     name: p.name,
     web: p.web,
-    icon: p.icon,
-    sidebar: p.sidebar.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, link: `/${p.id}/${p.version}${i.link}` })) })),
+    sidebar: prefixLinks(p.sidebar, `/${p.id}/${p.version}`),
   }))
   await rm(outDir, { recursive: true, force: true })
   await vitepress(dir, { kind: 'landing', srcDir, outDir, base: '/', strict, products: prefixed })

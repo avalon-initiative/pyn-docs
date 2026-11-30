@@ -8,7 +8,7 @@ pynHero:
   actions:
     - text: Get started
       section: Get started
-    - text: Read the concepts
+    - text: Read the Concepts
       section: Concepts
       variant: secondary
 features:

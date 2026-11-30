@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createCssVariablesTheme } from 'shiki/core'
+import { parse } from 'yaml'
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import { sourceMarkdown } from './markdown'
 import { loadBuild } from './products'
@@ -7,11 +10,22 @@ import { loadBuild } from './products'
 const build = loadBuild()
 const { product, version, products } = build
 const baseUrl = process.env.PYN_DOCS_BASE_URL?.replace(/\/+$/, '')
+const site = parse(readFileSync(new URL('./site.yml', import.meta.url), 'utf8')) as {
+  social: { icon: string; link: string; label: string }
+}
+
+type NavItem = { link?: string; items?: NavItem[] }
+const firstLink = (items: NavItem[]): string | undefined => {
+  for (const i of items) {
+    const link = i.link ?? firstLink(i.items ?? [])
+    if (link) return link
+  }
+}
 
 // The first page of the sidebar section with this name, in any product's newest release.
 function sectionLink(name: unknown): string | undefined {
   for (const p of products) {
-    const link = p.sidebar.find((s) => s.text === name)?.items?.[0]?.link
+    const link = firstLink(p.sidebar.find((s) => s.text === name)?.items ?? [])
     if (link) return link
   }
 }
@@ -53,6 +67,11 @@ export default defineConfig({
   lastUpdated: false,
   ignoreDeadLinks,
   ...(baseUrl ? { sitemap: { hostname: `${baseUrl}${build.base}` } } : {}),
+  vite: {
+    resolve: {
+      alias: [{ find: /^.*\/VPSidebarItem\.vue$/, replacement: fileURLToPath(new URL('./theme/VPSidebarItem.vue', import.meta.url)) }],
+    },
+  },
   markdown: {
     // One theme of CSS variables, mapped onto the library's syntax tokens in theme/pyn.css.
     theme: createCssVariablesTheme({ name: 'pyn', variablePrefix: '--shiki-' }),
@@ -78,7 +97,8 @@ export default defineConfig({
     outline: { level: [2, 3], label: 'On this page' },
     // Each product version has its own index; the landing page has nothing to search.
     ...(product ? { search: { provider: 'local' as const } } : {}),
-    socialLinks: (product ? [product] : products).map((p) => ({ icon: p.icon, link: p.web, ariaLabel: `${p.name} source` })),
+    siteTitle: 'PYN',
+    socialLinks: [{ icon: site.social.icon, link: site.social.link, ariaLabel: site.social.label }],
     docFooter: { prev: 'Previous', next: 'Next' },
     pyn: {
       product: product ? { id: product.id, name: product.name } : null,
