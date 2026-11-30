@@ -3,59 +3,132 @@
 The documentation site for pyn: version control that merges what can be merged and locks what shouldn't be.
 
 This repository holds the site only: its theme, navigation, search and build. The documentation itself stays in each
-product's repository (`docs/` in [pyn](https://github.com/avalon-initiative/pyn) first), and the site pulls it in at
-build time; a change to a page is made there, never here. The site is built with [VitePress](https://vitepress.dev) and
-themed with [`@avalon-initiative/pyn-common-ui`](https://github.com/avalon-initiative/pyn-common-ui), so it looks like
-the web app in light and dark.
+product's repository (`docs/` in [pyn](https://github.com/avalon-initiative/pyn) and
+[pyn-web](https://github.com/avalon-initiative/pyn-web)), and the site pulls it in over plain git; a change to a page is
+made there, never here. The site is built with [VitePress](https://vitepress.dev) and themed with
+[`@avalon-initiative/pyn-common-ui`](https://github.com/avalon-initiative/pyn-common-ui), so it looks like the web app in
+light and dark.
 
 ## Run it locally
 
-Needs Node 22 or later and a checkout of `pyn` next to this one (`../pyn`). The component library is published to
-GitHub Packages, which needs a token with `read:packages` even to install a public package:
+Needs Node 22 or later, git, and checkouts of `pyn` and `pyn-web` next to this one (`../pyn`, `../pyn-web`). The
+component library is published to GitHub Packages, which needs a token with `read:packages` even to install a public
+package:
 
 ```bash
 export NODE_AUTH_TOKEN=$(gh auth token)   # after `gh auth refresh -s read:packages`
 npm ci
-npm run dev        # http://localhost:5173
-npm run build      # static site in .vitepress/dist, fails on dead internal links
-npm run preview    # serve the build
+npm run dev            # the server docs from ../pyn/docs at http://localhost:5173/server/main/
+npm run dev -- web     # another product; `landing` for the landing page
+npm run build          # every product's local docs as `main`, plus the landing page, into .data/; fails on dead links
+npm run preview        # serve .data/site on http://localhost:8080
 npm run typecheck
 ```
 
-`npm run a11y` runs axe (WCAG 2 A and AA) over a few representative pages in light and dark and fails on any violation.
-It serves `.vitepress/dist` itself and needs a Playwright Chromium (`npx playwright install chromium`; CI installs it)
-and a build that includes the fixture page, `site/a11y-fixture.md`, which holds every callout and code style:
-
-```bash
-PYN_DOCS_FIXTURES=1 npm run build && npm run a11y
-```
-
-`dev` and `build` run `npm run prepare-content` first, which copies the docs source into `site/`. To read the docs from
-somewhere else, point `PYN_DOCS_SOURCE` at a `docs/` directory:
+To read a product's docs from somewhere else, point its variable from `sources.yml` at a `docs/` directory
+(`PYN_DOCS_SOURCE` for the server, `PYN_DOCS_WEB_SOURCE` for the web app):
 
 ```bash
 PYN_DOCS_SOURCE=~/src/pyn/docs npm run dev
 ```
 
-`PYN_DOCS_BASE_URL` (for example `https://docs.example.org`) turns on `sitemap.xml` with that address; without it no
-sitemap is written.
+`npm run a11y` runs axe (WCAG 2 A and AA) over a few representative pages in light and dark and fails on any violation.
+It serves `.data/site` itself and needs a Playwright Chromium (`npx playwright install chromium`; CI installs it) and a
+build that includes the fixture page, `site/a11y-fixture.md`, which holds every callout and code style:
+
+```bash
+PYN_DOCS_FIXTURES=1 npm run build && npm run a11y
+```
+
+## Versions and the refresher
+
+Each product is published per version under `/<product>/<version>/`: the newest release tag of each minor line
+(`/server/0.3/` is the newest `v0.3.x` tag) and `main` for unreleased work. `/<product>/` and `/<product>/latest/...`
+redirect to the newest release. Every product version is its own VitePress build with its own search index, so search
+covers the selected product and version only; the landing page at `/` is a build of its own. A version picker in the
+top bar lists the product's versions, read at runtime from `/versions.json`, so a page built for an old release still
+lists the newer ones.
+
+`npm run refresh` (`scripts/refresh.mjs`) keeps the site up to date over plain git, with no code host API:
+
+1. `git ls-remote --tags --heads` on each product's git URL, keeping the tags that match its `tags` pattern from
+   `minVersion` up, and its branch.
+2. For each version whose commit (or this site's own code) changed since the last build, a shallow fetch of that ref
+   into a cache, a build into a new directory, and an atomic switch of the served link to it. A tag is built once and
+   kept; a new patch tag replaces its minor line's build.
+3. A failed build is logged and the last good build stays; the same commit is not retried until it or the site changes.
+4. `/versions.json` and, when a newest release changed, the landing page are rebuilt.
+
+`--once` runs one pass and exits 1 if anything failed; otherwise it runs a pass every `PYN_DOCS_REFRESH_INTERVAL`
+seconds (default 300). A product whose variable (`PYN_DOCS_SOURCE`, ...) is set is read from that directory as `main`
+instead of git; `--local` does this for every product, using the paths from `sources.yml`. Local builds fail on dead
+links; builds from git only warn, since a released page cannot be fixed (`PYN_DOCS_STRICT=1` or `0` overrides).
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `PYN_DOCS_DATA` | `.data` | Where the builds, the git cache, `state.json` and the served `site/` live |
+| `PYN_DOCS_REFRESH_INTERVAL` | `300` | Seconds between refresh passes |
+| `PYN_DOCS_SOURCES` | `sources.yml` | Another sources file |
+| `PYN_DOCS_BASE_URL` | none | The public address (for example `https://docs.example.org`); turns on each build's `sitemap.xml` |
+| `PYN_DOCS_HOST`, `PYN_DOCS_PORT` | `0.0.0.0`, `8080` | Where `npm run preview` and `npm start` listen |
+
+`npm start` (`scripts/serve.mjs --refresh`) serves the site and runs the refresher in one process: last good builds are
+served at once, with clean URLs, each version's 404 page, hashed assets cached for a year and HTML revalidated on every
+request, and `/healthz` for health checks.
+
+## Image
+
+`ghcr.io/avalon-initiative/pyn-docs` runs `npm start`: one Node process that serves the site on port 8080 and runs the
+refresher. It holds the site code and its dependencies and needs no registry token at runtime. It runs as a non-root
+user and works with a read-only root filesystem: everything it writes goes to the `/data` volume (builds, the git cache
+and `state.json`) and `/tmp`. On start it serves the last good builds from `/data` at once, then refreshes. `/healthz`
+answers while the server is up (`"ready": true` once a landing page is built) and backs the image's health check.
+
+CI builds and smoke-tests the image on every pull request without pushing it; each push to `main` publishes `:main` and
+`:sha-<commit>`. Images are built by CI only. To build one by hand, pass the package token as a BuildKit secret:
+
+```bash
+NODE_AUTH_TOKEN=$(gh auth token) docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -t pyn-docs .
+```
+
+To try it against local checkouts instead of git, mount their `docs/` read-only and set the source variables:
+
+```bash
+docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --volume pyn-docs:/data \
+  --volume "$PWD/../pyn/docs:/src/pyn/docs:ro" --env PYN_DOCS_SOURCE=/src/pyn/docs \
+  --publish 127.0.0.1:8080:8080 pyn-docs
+```
+
+`deploy/compose.yaml` runs it next to other services: read-only, a tmpfs `/tmp`, all capabilities dropped, no new
+privileges, a named volume for `/data`, a health check and capped logs. It publishes no ports; it joins the external
+network named by `PYN_DOCS_NETWORK` (default `compose_infra`), where the proxy or tunnel reaches it as
+`http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag such as `main`) and, optionally, `PYN_DOCS_BASE_URL`,
+`PYN_DOCS_REFRESH_INTERVAL` and `PYN_DOCS_SOURCES` in `.env` next to it.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `sources.yml` | The products the site publishes: id (the URL prefix), name, repository and git URL, the code host's issue and file link templates, branch, docs path, local checkout, fallback nav, pages to leave out |
-| `nav/` | Fallback sidebars, in the `_nav.yml` format, for a source that has no `docs/_nav.yml` yet |
-| `scripts/prepare-content.mjs` | Copies each source into `site/<id>/` and builds its sidebar |
+| `sources.yml` | The products the site publishes: id (the URL prefix), name, repository and git URL, the code host's issue and file link templates, branch, release tag pattern and oldest version, docs path, local checkout, fallback nav, pages to leave out |
+| `nav/` | Fallback sidebars, in the `_nav.yml` format, for a source that has no `docs/_nav.yml` (yet, or at an older tag) |
+| `scripts/prepare-content.mjs` | Copies one product's docs into a build's source directory and builds its sidebar |
+| `scripts/builder.mjs` | Runs one VitePress build (a product version or the landing page) in a work directory |
+| `scripts/refresh.mjs` | The refresher |
+| `scripts/serve.mjs` | The static server (and, with `--refresh`, the refresher) |
+| `scripts/dev.mjs` | The dev server for one product or the landing page |
 | `scripts/a11y.mjs` | The accessibility check |
-| `site/index.md` | The landing page; the site's own pages live at the top of `site/` |
-| `site/<id>/`, `site/public/<id>/` | Generated, ignored by git: the product's pages and images, and its other files (such as `generated/openapi.json`) |
-| `.vitepress/config.mts` | Site configuration: navigation, sidebar, local search, landing links |
+| `Dockerfile`, `deploy/compose.yaml` | The image and a compose example |
+| `site/` | The landing page (`index.md`), the site's own pages and their `public/` files |
+| `.vitepress/config.mts` | Site configuration, read per build from the descriptor the builder writes (`PYN_DOCS_BUILD`) |
 | `.vitepress/markdown.ts` | Build-time Markdown fixes for the sources |
-| `.vitepress/theme/` | The default theme extended with the pyn tokens (`pyn.css`) and the landing hero |
+| `.vitepress/theme/` | The default theme extended with the pyn tokens (`pyn.css`), the landing hero and the version picker |
+
+Served layout, under `$PYN_DOCS_DATA/site`: `versions.json`, `_root` (the landing build) and `<product>/<version>`, each
+a link to a build in `$PYN_DOCS_DATA/builds`.
 
 ## How a source becomes pages
 
+- A version without `docs/README.md` gets a home page listing its sidebar.
 - Every Markdown file in the source `docs/` is published, except files and folders starting with `.` or `_`, pages with
   `audience: maintainer` in their front matter, and the source's `skip` list in `sources.yml`. A folder's `README.md`
   is served as its index.
@@ -65,15 +138,15 @@ sitemap is written.
   is not listed, are reported as warnings.
 - At build time a bare issue reference (`#245`, `decision #1137`) becomes a link to the source repository's issue, and a
   relative link that leaves `docs/`, or points at a page that is not published, becomes a link to that file in the
-  source repository on its branch. Both links come from the source's `issueUrl` and `fileUrl` templates in `sources.yml`,
-  so no code host's URL shape is built into the site.
+  source repository at the version's branch or tag. Both links come from the source's `issueUrl` and `fileUrl`
+  templates in `sources.yml`, so no code host's URL shape is built into the site.
 - Sources are written for CommonMark renderers, so a tag at the start of a wrapped line does not end a paragraph and an
   unknown inline tag (`<path>` outside a code span) is shown as text.
 
 ## Landing page
 
 `site/index.md` names sections rather than pages: each entry's link is the first page of the sidebar section with that
-name, and an entry whose section does not exist yet reads "Coming later".
+name in a product's newest release, and an entry whose section does not exist yet reads "Coming later".
 
 ## License
 

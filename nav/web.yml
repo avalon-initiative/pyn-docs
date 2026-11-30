@@ -1,0 +1,8 @@
+# Sidebar for the web app docs at tags without docs/_nav.yml (same format).
+- section: Self-hosting
+  pages:
+    - image.md
+    - trust-boundary.md
+- section: Reference
+  pages:
+    - extending.md

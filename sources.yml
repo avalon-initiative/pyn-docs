@@ -1,4 +1,4 @@
-# Products whose docs/ the site publishes; each is served under /<id>/.
+# Products whose docs/ the site publishes; each is served under /<id>/<version>/.
 - id: server
   name: Server and CLI
   # Repository web address, and the code host's link shapes: {web}, {n} (issue number), {ref}, {path}.
@@ -10,6 +10,9 @@
   git: https://github.com/avalon-initiative/pyn.git
   branch: main
   docs: docs
+  # Release tags; the version is MAJOR.MINOR and the newest tag of each minor line is published.
+  tags: '^v(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)(?:-(?<pre>[0-9A-Za-z.-]+))?$'
+  minVersion: "0.1"
   # Local checkout of the docs directory: the env var, else the path relative to this repository.
   local:
     env: PYN_DOCS_SOURCE
@@ -23,3 +26,20 @@
     - releasing.md
     - ci.md
     - phase-1.md
+- id: web
+  name: Web app
+  web: https://github.com/avalon-initiative/pyn-web
+  issueUrl: "{web}/issues/{n}"
+  fileUrl: "{web}/blob/{ref}/{path}"
+  icon: github
+  git: https://github.com/avalon-initiative/pyn-web.git
+  branch: main
+  docs: docs
+  tags: '^v(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)(?:-(?<pre>[0-9A-Za-z.-]+))?$'
+  minVersion: "0.1"
+  local:
+    env: PYN_DOCS_WEB_SOURCE
+    default: ../pyn-web/docs
+  fallbackNav: nav/web.yml
+  skip:
+    - releasing.md

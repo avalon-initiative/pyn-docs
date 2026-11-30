@@ -1,0 +1,12 @@
+*
+!package.json
+!package-lock.json
+!.npmrc
+!sources.yml
+!nav/
+!scripts/
+!site/
+!.vitepress/
+.vitepress/cache/
+.vitepress/dist/
+**/*.timestamp-*

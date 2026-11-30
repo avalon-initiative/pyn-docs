@@ -53,7 +53,7 @@ function rewriteHref(href: string, page: string, product: Product): string {
   const [file, hash = ''] = href.split(/(?=#)/)
   if (!file) return href
   const target = path.posix.normalize(path.posix.join(path.posix.dirname(page), decodeURI(file)))
-  const blob = (p: string) => fillUrl(product.fileUrl, { web: product.web, ref: product.branch, path: p }) + hash
+  const blob = (p: string) => fillUrl(product.fileUrl, { web: product.web, ref: product.ref, path: p }) + hash
   if (target.startsWith('..')) {
     const repoPath = path.posix.normalize(path.posix.join(product.docs, target))
     return repoPath.startsWith('..') ? href : blob(repoPath)
@@ -74,15 +74,13 @@ function commonMarkHtmlBlocks(md: MarkdownRenderer) {
   if (html) md.block.ruler.at('html_block', html.fn as never, { alt: ['reference', 'blockquote'] })
 }
 
-export function sourceMarkdown(products: Product[]) {
-  const byId = new Map(products.map((p) => [p.id, p]))
+// A product build's pages are its docs/ at the source root; the landing build passes no product.
+export function sourceMarkdown(product?: Product) {
   return (md: MarkdownRenderer) => {
     commonMarkHtmlBlocks(md)
+    if (!product) return
     md.core.ruler.push('pyn_source_links', (state) => {
-      const rel = (state.env as Env).relativePath ?? ''
-      const product = byId.get(rel.split('/')[0])
-      if (!product) return
-      const page = rel.slice(product.id.length + 1)
+      const page = (state.env as Env).relativePath ?? ''
       const Ctor = state.Token as unknown as TokenCtor
       state.tokens.forEach((block, i) => {
         if (block.type !== 'inline' || !block.children) return
