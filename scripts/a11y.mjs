@@ -11,7 +11,7 @@ import { chromium } from 'playwright'
 const dist = fileURLToPath(new URL('../.vitepress/dist', import.meta.url))
 const pages = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ['/', '/server/quickstart', '/server/concepts/branches', '/server/concepts/git-compatibility', '/a11y-fixture']
+  : ['/', '/server/quickstart', '/server/concepts/branches', '/server/concepts/git-compatibility', '/server/api', '/server/api-operations', '/a11y-fixture']
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 

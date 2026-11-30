@@ -5,6 +5,7 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promi
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
+import { writeApiPages } from './api-page.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const siteDir = path.join(root, 'site')
@@ -104,6 +105,8 @@ async function prepare(source) {
   for (const rel of pages.keys()) {
     if (!listed.has(rel)) console.warn(`${source.id}: ${rel} is published but not in ${path.basename(navFile)}`)
   }
+
+  await writeApiPages(source, { docsDir: src, outDir: pagesDir, sidebar, link: (out) => pageLink(source.id, out) })
 
   const manifest = {
     id: source.id,
