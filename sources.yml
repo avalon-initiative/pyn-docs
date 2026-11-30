@@ -1,0 +1,19 @@
+# Products whose docs/ the site publishes; each is served under /<id>/.
+- id: server
+  name: Server and CLI
+  # Repository web address, for links to issues and to files outside docs/.
+  web: https://github.com/avalon-initiative/pyn
+  git: https://github.com/avalon-initiative/pyn.git
+  branch: main
+  docs: docs
+  # Local checkout of the docs directory: the env var, else the path relative to this repository.
+  local:
+    env: PYN_DOCS_SOURCE
+    default: ../pyn/docs
+  # Used when the source has no docs/_nav.yml.
+  fallbackNav: nav/server.yml
+  # Maintainer-only pages, until every page carries `audience` front matter.
+  skip:
+    - releasing.md
+    - ci.md
+    - phase-1.md

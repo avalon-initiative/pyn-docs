@@ -1,0 +1,23 @@
+{
+  "name": "@avalon-initiative/pyn-docs",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "prepare-content": "node scripts/prepare-content.mjs",
+    "dev": "npm run prepare-content && vitepress dev",
+    "build": "npm run prepare-content && vitepress build",
+    "preview": "vitepress preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@avalon-initiative/pyn-common-ui": "^0.1.78",
+    "@types/node": "^22.20.7",
+    "shiki": "^2.5.0",
+    "typescript": "^7.0.2",
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.46",
+    "yaml": "^2.9.1"
+  }
+}

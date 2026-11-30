@@ -1,0 +1,33 @@
+---
+layout: home
+title: pyn docs
+pynHero:
+  eyebrow: pyn documentation
+  heading: Merge what can be merged, lock what shouldn't be.
+  lede: pyn is version control with git-style collaboration for files that merge and server-enforced exclusive checkout for files that don't, set per path in a versioned policy.
+  actions:
+    - text: Get started
+      section: Get started
+    - text: Read the concepts
+      section: Concepts
+      variant: secondary
+features:
+  - title: Get started
+    section: Get started
+    details: Run a server, connect the pyn command and take your first lock.
+  - title: Concepts
+    section: Concepts
+    details: Shared and exclusive paths, commits, branches, merging and locks.
+  - title: Guides
+    section: Guides
+    details: Moving from git or Perforce, game engine projects and troubleshooting.
+  - title: Self-hosting
+    section: Self-hosting
+    details: Deployment, backups, load balancing and sign-in providers.
+  - title: Reference
+    section: Reference
+    details: The pyn.toml policy file, configuration, CLI JSON output, events and webhooks.
+  - title: Integrations
+    section: Integrations
+    details: Editor and engine extensions built on the pyn command.
+---
