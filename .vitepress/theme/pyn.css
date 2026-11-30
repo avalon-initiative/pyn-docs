@@ -1,0 +1,185 @@
+/* pyn-common-ui tokens are light-dark() values, so one mapping serves both themes once color-scheme
+   follows VitePress's .dark class instead of the OS preference. */
+:root:not(.dark) {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+:root,
+:root.dark {
+  --vp-c-bg: var(--pyn-bg);
+  --vp-c-bg-alt: var(--pyn-bg-subtle);
+  --vp-c-bg-elv: var(--pyn-bg);
+  --vp-c-bg-soft: var(--pyn-bg-subtle);
+
+  --vp-c-border: var(--pyn-border-strong);
+  --vp-c-divider: var(--pyn-border);
+  --vp-c-gutter: var(--pyn-border);
+
+  --vp-c-text-1: var(--pyn-text);
+  --vp-c-text-2: var(--pyn-text-muted);
+  --vp-c-text-3: var(--pyn-text-muted);
+
+  --vp-c-default-1: var(--pyn-border-strong);
+  --vp-c-default-2: var(--pyn-control-bg-hover);
+  --vp-c-default-3: var(--pyn-control-bg);
+  --vp-c-default-soft: var(--pyn-hover);
+
+  --vp-c-brand-1: var(--pyn-accent);
+  --vp-c-brand-2: var(--pyn-accent);
+  --vp-c-brand-3: var(--pyn-accent-fill);
+  --vp-c-brand-soft: var(--pyn-accent-bg);
+
+  --vp-c-tip-1: var(--pyn-accent);
+  --vp-c-tip-2: var(--pyn-accent);
+  --vp-c-tip-3: var(--pyn-accent-fill);
+  --vp-c-tip-soft: var(--pyn-accent-bg);
+  --vp-c-note-1: var(--pyn-accent);
+  --vp-c-note-2: var(--pyn-accent);
+  --vp-c-note-3: var(--pyn-accent-fill);
+  --vp-c-note-soft: var(--pyn-accent-bg);
+  --vp-c-success-1: var(--pyn-success);
+  --vp-c-success-2: var(--pyn-success);
+  --vp-c-success-3: var(--pyn-success-fill);
+  --vp-c-success-soft: var(--pyn-success-bg);
+  --vp-c-important-1: var(--pyn-done);
+  --vp-c-important-2: var(--pyn-done);
+  --vp-c-important-3: var(--pyn-done-fill);
+  --vp-c-important-soft: color-mix(in srgb, var(--pyn-done) 6%, transparent);
+  --vp-c-warning-1: var(--pyn-attention);
+  --vp-c-warning-2: var(--pyn-attention);
+  --vp-c-warning-3: var(--pyn-attention);
+  --vp-c-warning-soft: var(--pyn-attention-bg);
+  --vp-c-danger-1: var(--pyn-danger);
+  --vp-c-danger-2: var(--pyn-danger);
+  --vp-c-danger-3: var(--pyn-danger-fill);
+  --vp-c-danger-soft: var(--pyn-danger-bg);
+  --vp-c-caution-1: var(--pyn-danger);
+  --vp-c-caution-2: var(--pyn-danger);
+  --vp-c-caution-3: var(--pyn-danger-fill);
+  --vp-c-caution-soft: var(--pyn-danger-bg);
+
+  --vp-font-family-base: var(--pyn-font);
+  --vp-font-family-mono: var(--pyn-font-mono);
+
+  --vp-code-color: var(--pyn-text);
+  --vp-code-bg: var(--pyn-hover);
+  --vp-code-block-bg: var(--pyn-bg-subtle);
+  --vp-code-copy-code-bg: var(--pyn-control-bg);
+  --vp-code-copy-code-hover-bg: var(--pyn-control-bg-hover);
+
+  --vp-button-brand-text: var(--pyn-on-accent);
+  --vp-button-brand-hover-text: var(--pyn-on-accent);
+  --vp-button-brand-active-text: var(--pyn-on-accent);
+  --vp-button-brand-bg: var(--pyn-accent-fill);
+  --vp-button-brand-hover-bg: var(--pyn-accent-fill);
+  --vp-button-brand-active-bg: var(--pyn-accent-fill);
+
+  --vp-custom-block-font-size: var(--pyn-text-base);
+
+  --vp-shadow-1: var(--pyn-shadow-resting);
+  --vp-shadow-3: var(--pyn-shadow-floating);
+  --vp-local-search-highlight-bg: var(--pyn-accent-fill);
+  --vp-local-search-highlight-text: var(--pyn-on-accent);
+}
+
+/* Code highlighting from the library's syntax tokens (the Shiki theme is CSS variables). */
+:root {
+  --shiki-foreground: var(--pyn-text);
+  --shiki-background: var(--vp-code-block-bg);
+  --shiki-token-keyword: var(--pyn-syntax-keyword);
+  --shiki-token-string: var(--pyn-syntax-string);
+  --shiki-token-string-expression: var(--pyn-syntax-string);
+  --shiki-token-comment: var(--pyn-syntax-comment);
+  --shiki-token-constant: var(--pyn-syntax-number);
+  --shiki-token-function: var(--pyn-syntax-name);
+  --shiki-token-parameter: var(--pyn-text);
+  --shiki-token-punctuation: var(--pyn-text);
+  --shiki-token-link: var(--pyn-accent);
+}
+
+/* Code blocks and callouts get a frame, as in the web app. */
+.vp-doc div[class*='language-'],
+.vp-doc .custom-block {
+  border: 1px solid var(--pyn-border);
+  border-radius: var(--pyn-radius);
+}
+
+.vp-doc .custom-block.tip,
+.vp-doc .custom-block.note {
+  border-left: 3px solid var(--pyn-accent);
+}
+
+.vp-doc .custom-block.warning {
+  border-left: 3px solid var(--pyn-attention);
+}
+
+.vp-doc .custom-block.danger,
+.vp-doc .custom-block.caution {
+  border-left: 3px solid var(--pyn-danger);
+}
+
+.vp-doc .custom-block.important {
+  border-left: 3px solid var(--pyn-done);
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  font-family: var(--pyn-font-display);
+  font-variant-ligatures: var(--pyn-display-ligatures);
+}
+
+.pyn-home-hero {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+@media (min-width: 640px) {
+  .pyn-home-hero {
+    padding: 0 48px;
+  }
+}
+
+@media (min-width: 960px) {
+  .pyn-home-hero {
+    padding: 0 64px;
+  }
+}
+
+/* Inline code keeps 4.5:1 on every surface: body-coloured on the code tint (callouts tinted it twice and
+   coloured it), and without the tint inside a link, where it reads at the link's own contrast. */
+.vp-doc .custom-block[class] :not(pre) > code {
+  color: var(--vp-c-text-1);
+  background-color: var(--vp-code-bg);
+}
+
+.vp-doc a[href] > code,
+.vp-doc .custom-block[class] a[href] > code {
+  color: inherit;
+  background-color: transparent;
+}
+
+/* The search button's visible text must be part of its name ("Search"): the K key hint is drawn as generated
+   content, as VitePress already draws Ctrl or the command sign, so it is not text axe or a reader sees. */
+.DocSearch-Button .DocSearch-Button-Key:last-child {
+  position: relative;
+  visibility: hidden;
+}
+
+.DocSearch-Button .DocSearch-Button-Key:last-child::after {
+  content: 'K';
+  position: absolute;
+  inset: -1px -1px -1px 0;
+  visibility: visible;
+  border: 1px solid var(--vp-c-divider);
+  border-left: none;
+  border-radius: 0 4px 4px 0;
+  padding: 0 6px 0 2px;
+  line-height: 20px;
+  color: var(--docsearch-muted-color);
+}

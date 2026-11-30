@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pyn-docs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          path: pyn-docs
+
+      # The docs source, as the sibling checkout the build reads by default (../pyn/docs).
+      - name: Checkout pyn
+        uses: actions/checkout@v7
+        with:
+          repository: avalon-initiative/pyn
+          path: pyn
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pyn-docs/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Type check
+        run: npm run typecheck
+
+      # Fails on dead internal links.
+      - name: Build
+        run: npm run build
+
+      # The browser is installed here only; the check fails on any WCAG 2 A or AA violation, light and dark.
+      - name: Accessibility
+        run: |
+          npx playwright install --with-deps chromium
+          PYN_DOCS_FIXTURES=1 npm run build
+          npm run a11y

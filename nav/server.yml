@@ -1,0 +1,45 @@
+# Sidebar for the server docs while pyn's docs/ has no _nav.yml (same format).
+- section: Get started
+  pages:
+    - quickstart.md
+    - getting-started.md
+    - path: README.md
+      title: All pages
+- section: Concepts
+  pages:
+    - path: concepts/README.md
+      title: The model
+    - concepts/shared-and-exclusive.md
+    - concepts/repositories.md
+    - concepts/workspace.md
+    - concepts/commits.md
+    - concepts/branches.md
+    - concepts/merging.md
+    - concepts/diff.md
+    - concepts/pull-requests.md
+    - concepts/browsing.md
+    - concepts/access.md
+    - concepts/profiles.md
+    - concepts/integrity.md
+    - concepts/storage.md
+- section: Guides
+  pages:
+    - coming-from.md
+    - engines.md
+    - troubleshooting.md
+- section: Self-hosting
+  pages:
+    - deployment.md
+    - load-balancing.md
+    - concepts/scale-out.md
+    - concepts/external-sign-in.md
+    - concepts/limits.md
+- section: Reference
+  pages:
+    - concepts/pyn-toml.md
+    - configuration.md
+    - cli-json.md
+    - concepts/git-compatibility.md
+    - concepts/lfs.md
+    - concepts/events.md
+    - concepts/webhooks.md
