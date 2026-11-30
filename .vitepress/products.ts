@@ -7,6 +7,10 @@ export interface Product {
   id: string
   name: string
   web: string
+  /** Templates with {web}, {n}, {ref} and {path}. */
+  issueUrl: string
+  fileUrl: string
+  icon: string
   branch: string
   docs: string
   skipped: string[]
@@ -14,6 +18,10 @@ export interface Product {
 }
 
 export const siteDir = fileURLToPath(new URL('../site', import.meta.url))
+
+export function fillUrl(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) => vars[key] ?? whole)
+}
 
 // Manifests written by scripts/prepare-content.mjs, one per prepared product directory.
 export function loadProducts(): Product[] {

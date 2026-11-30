@@ -22,6 +22,14 @@ npm run preview    # serve the build
 npm run typecheck
 ```
 
+`npm run a11y` runs axe (WCAG 2 A and AA) over a few representative pages in light and dark and fails on any violation.
+It serves `.vitepress/dist` itself and needs a Playwright Chromium (`npx playwright install chromium`; CI installs it)
+and a build that includes the fixture page, `site/a11y-fixture.md`, which holds every callout and code style:
+
+```bash
+PYN_DOCS_FIXTURES=1 npm run build && npm run a11y
+```
+
 `dev` and `build` run `npm run prepare-content` first, which copies the docs source into `site/`. To read the docs from
 somewhere else, point `PYN_DOCS_SOURCE` at a `docs/` directory:
 
@@ -36,9 +44,10 @@ sitemap is written.
 
 | Path | What it is |
 | --- | --- |
-| `sources.yml` | The products the site publishes: id (the URL prefix), name, repository and git URL, branch, docs path, local checkout, fallback nav, pages to leave out |
+| `sources.yml` | The products the site publishes: id (the URL prefix), name, repository and git URL, the code host's issue and file link templates, branch, docs path, local checkout, fallback nav, pages to leave out |
 | `nav/` | Fallback sidebars, in the `_nav.yml` format, for a source that has no `docs/_nav.yml` yet |
 | `scripts/prepare-content.mjs` | Copies each source into `site/<id>/` and builds its sidebar |
+| `scripts/a11y.mjs` | The accessibility check |
 | `site/index.md` | The landing page; the site's own pages live at the top of `site/` |
 | `site/<id>/`, `site/public/<id>/` | Generated, ignored by git: the product's pages and images, and its other files (such as `generated/openapi.json`) |
 | `.vitepress/config.mts` | Site configuration: navigation, sidebar, local search, landing links |
@@ -56,7 +65,8 @@ sitemap is written.
   is not listed, are reported as warnings.
 - At build time a bare issue reference (`#245`, `decision #1137`) becomes a link to the source repository's issue, and a
   relative link that leaves `docs/`, or points at a page that is not published, becomes a link to that file in the
-  source repository on its branch.
+  source repository on its branch. Both links come from the source's `issueUrl` and `fileUrl` templates in `sources.yml`,
+  so no code host's URL shape is built into the site.
 - Sources are written for CommonMark renderers, so a tag at the start of a wrapped line does not end a paragraph and an
   unknown inline tag (`<path>` outside a code span) is shown as text.
 

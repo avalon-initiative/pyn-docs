@@ -1,6 +1,6 @@
 import path from 'node:path'
 import type { MarkdownRenderer } from 'vitepress'
-import type { Product } from './products'
+import { fillUrl, type Product } from './products'
 
 type Token = ReturnType<MarkdownRenderer['parse']>[number]
 type Env = { relativePath?: string }
@@ -24,7 +24,7 @@ function isUnknownTag(html: string) {
 }
 
 // Splits a text token so each bare `#123` becomes a link to the source repository's issue.
-function issueTokens(text: string, web: string, Ctor: TokenCtor): Token[] | null {
+function issueTokens(text: string, product: Product, Ctor: TokenCtor): Token[] | null {
   const out: Token[] = []
   const add = (type: string, tag: string, nesting: number, content = '') => {
     const t = new Ctor(type, tag, nesting)
@@ -36,7 +36,7 @@ function issueTokens(text: string, web: string, Ctor: TokenCtor): Token[] | null
   for (const m of text.matchAll(ISSUE)) {
     const at = m.index + m[1].length
     if (at > last) add('text', '', 0, text.slice(last, at))
-    add('link_open', 'a', 1).attrSet('href', `${web}/issues/${m[2]}`)
+    add('link_open', 'a', 1).attrSet('href', fillUrl(product.issueUrl, { web: product.web, n: m[2] }))
     add('text', '', 0, `#${m[2]}`)
     add('link_close', 'a', -1)
     last = at + m[2].length + 1
@@ -53,7 +53,7 @@ function rewriteHref(href: string, page: string, product: Product): string {
   const [file, hash = ''] = href.split(/(?=#)/)
   if (!file) return href
   const target = path.posix.normalize(path.posix.join(path.posix.dirname(page), decodeURI(file)))
-  const blob = (p: string) => `${product.web}/blob/${product.branch}/${p}${hash}`
+  const blob = (p: string) => fillUrl(product.fileUrl, { web: product.web, ref: product.branch, path: p }) + hash
   if (target.startsWith('..')) {
     const repoPath = path.posix.normalize(path.posix.join(product.docs, target))
     return repoPath.startsWith('..') ? href : blob(repoPath)
@@ -99,7 +99,7 @@ export function sourceMarkdown(products: Product[]) {
           } else if (t.type === 'html_inline' && isUnknownTag(t.content)) {
             t.type = 'text'
           } else if (t.type === 'text' && !linkDepth && !inHeading) {
-            const split = issueTokens(t.content, product.web, Ctor)
+            const split = issueTokens(t.content, product, Ctor)
             if (split) {
               children.push(...split)
               continue

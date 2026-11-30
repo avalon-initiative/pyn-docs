@@ -1,8 +1,12 @@
 # Products whose docs/ the site publishes; each is served under /<id>/.
 - id: server
   name: Server and CLI
-  # Repository web address, for links to issues and to files outside docs/.
+  # Repository web address, and the code host's link shapes: {web}, {n} (issue number), {ref}, {path}.
   web: https://github.com/avalon-initiative/pyn
+  issueUrl: "{web}/issues/{n}"
+  fileUrl: "{web}/blob/{ref}/{path}"
+  # Social link icon in the top bar (a VitePress icon name).
+  icon: github
   git: https://github.com/avalon-initiative/pyn.git
   branch: main
   docs: docs

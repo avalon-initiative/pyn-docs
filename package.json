@@ -9,11 +9,14 @@
     "dev": "npm run prepare-content && vitepress dev",
     "build": "npm run prepare-content && vitepress build",
     "preview": "vitepress preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "a11y": "node scripts/a11y.mjs"
   },
   "devDependencies": {
     "@avalon-initiative/pyn-common-ui": "^0.1.78",
+    "@axe-core/playwright": "^4.14.1",
     "@types/node": "^22.20.7",
+    "playwright": "^1.65.1",
     "shiki": "^2.5.0",
     "typescript": "^7.0.2",
     "vitepress": "^1.6.4",

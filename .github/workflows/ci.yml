@@ -50,3 +50,10 @@ jobs:
       # Fails on dead internal links.
       - name: Build
         run: npm run build
+
+      # The browser is installed here only; the check fails on any WCAG 2 A or AA violation, light and dark.
+      - name: Accessibility
+        run: |
+          npx playwright install --with-deps chromium
+          PYN_DOCS_FIXTURES=1 npm run build
+          npm run a11y

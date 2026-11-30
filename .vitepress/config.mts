@@ -32,6 +32,8 @@ export default defineConfig({
   description: 'Documentation for pyn: merge what can be merged, lock what shouldn\'t be.',
   lang: 'en',
   srcDir: 'site',
+  // The fixture page exists only for the accessibility check (scripts/a11y.mjs).
+  srcExclude: process.env.PYN_DOCS_FIXTURES ? [] : ['a11y-fixture.md'],
   cleanUrls: true,
   lastUpdated: false,
   ...(baseUrl ? { sitemap: { hostname: baseUrl } } : {}),
@@ -50,7 +52,7 @@ export default defineConfig({
     sidebar: Object.fromEntries(products.map((p) => [`/${p.id}/`, p.sidebar])) as DefaultTheme.SidebarMulti,
     outline: { level: [2, 3], label: 'On this page' },
     search: { provider: 'local' },
-    socialLinks: products.map((p) => ({ icon: 'github', link: p.web, ariaLabel: `${p.name} source` })),
+    socialLinks: products.map((p) => ({ icon: p.icon, link: p.web, ariaLabel: `${p.name} source` })),
     docFooter: { prev: 'Previous', next: 'Next' },
   },
 })

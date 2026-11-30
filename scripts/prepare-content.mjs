@@ -45,7 +45,11 @@ function pageLink(id, out) {
   return `/${id}/${out.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`
 }
 
+const REQUIRED = ['id', 'name', 'web', 'issueUrl', 'fileUrl', 'icon', 'branch', 'docs', 'local', 'fallbackNav']
+
 async function prepare(source) {
+  const missing = REQUIRED.filter((key) => !source[key])
+  if (missing.length) throw new Error(`${source.id ?? 'source'}: sources.yml lacks ${missing.join(', ')}`)
   const src = process.env[source.local.env] || path.resolve(root, source.local.default)
   if (!existsSync(src)) {
     throw new Error(`${source.id}: docs source ${src} not found; set ${source.local.env}`)
@@ -105,6 +109,9 @@ async function prepare(source) {
     id: source.id,
     name: source.name,
     web: source.web,
+    issueUrl: source.issueUrl,
+    fileUrl: source.fileUrl,
+    icon: source.icon,
     branch: source.branch,
     docs: source.docs,
     skipped,
