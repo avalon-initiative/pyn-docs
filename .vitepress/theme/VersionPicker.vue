@@ -47,6 +47,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
 
 <template>
   <nav class="pyn-picker" aria-label="Product and version">
+    <span class="pyn-sep" aria-hidden="true">|</span>
     <details v-if="current" ref="menu" class="pyn-picker-menu" @keydown="onKey">
       <summary>
         <span class="pyn-picker-product">{{ current.name }}</span>
@@ -72,7 +73,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
       </div>
     </details>
     <ul class="pyn-picker-links" :class="{ 'pyn-picker-wide': current }">
-      <li v-for="p in others" :key="p.id">
+      <li v-for="(p, i) in others" :key="p.id">
+        <span v-if="current || i > 0" class="pyn-sep" aria-hidden="true">|</span>
         <a :href="`/${p.id}/`" target="_self">{{ p.name }}</a>
       </li>
     </ul>
@@ -188,6 +190,12 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
 
 .pyn-picker-links {
   display: flex;
+  gap: 16px;
+}
+
+.pyn-picker-links li {
+  display: flex;
+  align-items: center;
   gap: 16px;
 }
 
