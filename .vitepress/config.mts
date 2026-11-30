@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createCssVariablesTheme } from 'shiki/core'
 import { parse } from 'yaml'
 import { defineConfig, type DefaultTheme } from 'vitepress'
@@ -66,6 +67,11 @@ export default defineConfig({
   lastUpdated: false,
   ignoreDeadLinks,
   ...(baseUrl ? { sitemap: { hostname: `${baseUrl}${build.base}` } } : {}),
+  vite: {
+    resolve: {
+      alias: [{ find: /^.*\/VPSidebarItem\.vue$/, replacement: fileURLToPath(new URL('./theme/VPSidebarItem.vue', import.meta.url)) }],
+    },
+  },
   markdown: {
     // One theme of CSS variables, mapped onto the library's syntax tokens in theme/pyn.css.
     theme: createCssVariablesTheme({ name: 'pyn', variablePrefix: '--shiki-' }),
