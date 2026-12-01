@@ -14,11 +14,17 @@
     "a11y": "node scripts/a11y.mjs"
   },
   "devDependencies": {
-    "@avalon-initiative/pyn-common-ui": "^0.1.78",
+    "@avalon-initiative/pyn-common-ui": "^0.1.82",
     "@axe-core/playwright": "^4.14.1",
+<<<<<<< HEAD
     "@scalar/api-reference": "1.78.1",
     "@scalar/use-hooks": "0.4.25",
     "@types/node": "^25.9.12",
+=======
+    "@scalar/api-reference": "1.85.0",
+    "@scalar/use-hooks": "0.5.1",
+    "@types/node": "^22.20.7",
+>>>>>>> refs/remotes/origin/main
     "playwright": "^1.65.1",
     "shiki": "^2.5.0",
     "typescript": "^7.0.2",
