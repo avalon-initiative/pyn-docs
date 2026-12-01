@@ -120,7 +120,7 @@ export async function buildProduct({ source, docsDir, ref, version, outDir, work
 const prefixLinks = (items, prefix) =>
   items.map((i) => (i.items ? { ...i, items: prefixLinks(i.items, prefix) } : { ...i, link: `${prefix}${i.link}` }))
 
-// products: [{ id, name, web, version, sidebar }] with each product's newest version.
+// products: [{ id, name, web, version, sidebar, pages }] with each product's newest version.
 export async function buildLanding({ products, outDir, work, strict }) {
   const dir = await workRoot(work)
   const srcDir = path.join(dir, 'src')
@@ -131,6 +131,7 @@ export async function buildLanding({ products, outDir, work, strict }) {
     name: p.name,
     web: p.web,
     sidebar: prefixLinks(p.sidebar, `/${p.id}/${p.version}`),
+    pages: p.pages ?? [],
   }))
   await rm(outDir, { recursive: true, force: true })
   await vitepress(dir, { kind: 'landing', srcDir, outDir, base: '/', strict, products: prefixed })
@@ -153,6 +154,13 @@ export async function writeJson(file, value) {
   const tmp = `${file}.${process.pid}.tmp`
   await writeFile(tmp, JSON.stringify(value, null, 2) + '\n')
   await rename(tmp, file)
+}
+
+const sidebarLinks = (items) => items.flatMap((i) => [...(i.link ? [i.link] : []), ...sidebarLinks(i.items ?? [])])
+
+// The page paths ('downloads', 'concepts/') of manifests' sidebars, sorted and without duplicates.
+export function pagePaths(manifests) {
+  return [...new Set(manifests.flatMap((m) => sidebarLinks(m.sidebar ?? [])).map((l) => l.replace(/^\//, '')))].sort()
 }
 
 export async function readJson(file, fallback) {

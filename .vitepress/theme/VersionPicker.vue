@@ -70,6 +70,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
             </li>
           </ul>
         </template>
+        <template v-if="pyn.quickLinks.length">
+          <p id="pyn-picker-quick" class="pyn-picker-heading pyn-picker-quick">Quick links</p>
+          <ul class="pyn-picker-quick" aria-labelledby="pyn-picker-quick">
+            <li v-for="l in pyn.quickLinks" :key="l.link">
+              <a :href="l.link" target="_self">{{ l.text }}</a>
+            </li>
+          </ul>
+        </template>
       </div>
     </details>
     <ul class="pyn-picker-links" :class="{ 'pyn-picker-wide': current }">
@@ -223,6 +231,13 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
 
 @media (min-width: 768px) {
   .pyn-picker-narrow {
+    display: none;
+  }
+}
+
+/* From 960px the header shows the quick links (QuickLinks.vue, pyn.css). */
+@media (min-width: 960px) {
+  .pyn-picker-quick {
     display: none;
   }
 }

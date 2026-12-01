@@ -43,8 +43,9 @@ PYN_DOCS_FIXTURES=1 npm run build && npm run a11y
 ## Versions and the refresher
 
 Each product is published per version under `/<product>/<version>/`: the newest release tag of each minor line
-(`/server/0.3/` is the newest `v0.3.x` tag) and `main` for unreleased work. `/<product>/` and `/<product>/latest/...`
-redirect to the newest release. Every product version is its own VitePress build with its own search index, so search
+(`/server/0.3/` is the newest `v0.3.x` tag) and `main` for unreleased work. `/<product>/` redirects to the newest
+release, and `/<product>/latest/<page>` to the newest release that has that page, else to `main`, so a link to a page
+added since the last release works before the next one. Every product version is its own VitePress build with its own search index, so search
 covers the selected product and version only; the landing page at `/` is a build of its own. A version picker in the
 top bar lists the product's versions, read at runtime from `/versions.json`, so a page built for an old release still
 lists the newer ones.
@@ -150,8 +151,13 @@ a link to a build in `$PYN_DOCS_DATA/builds`.
 
 ## Landing page
 
-`site/index.md` names sections rather than pages: each entry's link is the first page of the sidebar section with that
-name in a product's newest release, and an entry whose section does not exist yet reads "Coming later".
+`site/index.md` names sections or product pages rather than URLs. A `section` entry links to the first page of the
+sidebar section with that name in a product's newest release; a `page` entry (`server/downloads`: product id and path)
+links to `/<id>/latest/<path>` when the newest release or `main` publishes that page. An entry whose section or page
+does not exist yet reads "Coming later" (a hero action is left out).
+
+The top bar's quick links, `quickLinks` in `.vitepress/site.yml`, name pages the same way and link to
+`/<id>/latest/<path>`, so every build, old releases included, leads to the newest version of the page.
 
 ## License
 

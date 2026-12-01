@@ -4,6 +4,7 @@
 //   --local  read every product from its local docs directory (sources.yml `local`) instead of git
 // Data lives in PYN_DOCS_DATA (default .data): site/ is served, builds/, cache/ and state.json back it.
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
 import path from 'node:path'
@@ -14,6 +15,7 @@ import {
   docsHash,
   landingLink,
   loadSources,
+  pagePaths,
   readJson,
   root,
   siteHash,
@@ -215,7 +217,17 @@ async function refreshLanding(sources, index, ctx) {
   for (const p of index.products) {
     const build = ctx.state.builds[p.id][p.latest]
     const manifest = await readJson(path.join(build.dir, '.source.json'), null)
-    if (manifest) products.push({ ...manifest, version: p.latest, key: build.key })
+    if (!manifest) continue
+    // Pages that /<id>/latest/<path> reaches: the newest release's, then the unreleased versions' (scripts/serve.mjs).
+    const reach = [manifest]
+    for (const v of p.versions) {
+      if (!v.unreleased || v.id === p.latest) continue
+      const m = await readJson(path.join(ctx.state.builds[p.id][v.id].dir, '.source.json'), null)
+      if (m) reach.push(m)
+    }
+    const pages = pagePaths(reach)
+    const pagesKey = createHash('sha256').update(pages.join('\n')).digest('hex').slice(0, 16)
+    products.push({ ...manifest, version: p.latest, key: `${build.key}:${pagesKey}`, pages })
   }
   const key = `${ctx.site}:${products.map((p) => `${p.id}/${p.version}/${p.key}`).join(',')}`
   if (ctx.state.landing?.key === key && existsSync(path.join(ctx.siteDir, landingLink))) return

@@ -208,6 +208,13 @@
   margin: 0 0.6em;
 }
 
+/* Beside a sidebar the header has no room for the quick links below 960px; the version picker's menu lists them. */
+@media (max-width: 959px) {
+  .VPNavBar.has-sidebar .pyn-quick-bar {
+    display: none;
+  }
+}
+
 /* Beside the sidebar the title sits in its own column, so the picker needs no leading separator. */
 .VPNavBar .pyn-picker > .pyn-sep {
   margin-left: 0.6em;
