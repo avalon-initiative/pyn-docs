@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import HomeHero from './HomeHero.vue'
+import QuickLinks from './QuickLinks.vue'
 import VersionPicker from './VersionPicker.vue'
 </script>
 
@@ -12,6 +13,10 @@ import VersionPicker from './VersionPicker.vue'
     </template>
     <template #nav-bar-content-before>
       <VersionPicker />
+      <QuickLinks />
+    </template>
+    <template #nav-screen-content-before>
+      <QuickLinks screen />
     </template>
     <template #home-hero-before>
       <HomeHero />

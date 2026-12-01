@@ -26,6 +26,16 @@ export interface ProductLink {
   name: string
   web: string
   sidebar: DefaultTheme.SidebarItem[]
+  /** Page paths in the newest release or an unreleased version, which /<id>/latest/<path> can reach. */
+  pages?: string[]
+}
+
+/** A page named by product id and path (`server/downloads`). */
+export interface PageRef {
+  id: string
+  path: string
+  /** Served by the newest version that has the page (scripts/serve.mjs). */
+  link: string
 }
 
 /** Written by scripts/builder.mjs for each VitePress build. */
@@ -42,6 +52,12 @@ export interface Build {
 
 export function fillUrl(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (whole, key: string) => vars[key] ?? whole)
+}
+
+export function pageRef(page: string): PageRef | undefined {
+  const m = /^([\w-]+)\/(.+)$/.exec(page)
+  if (!m) return
+  return { id: m[1], path: m[2], link: `/${m[1]}/latest/${m[2]}` }
 }
 
 export function loadBuild(): Build {

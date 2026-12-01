@@ -94,6 +94,14 @@ export function createHandler(siteDir) {
       .pipe(res)
   }
 
+  // /<product>/latest/<page> goes to the newest release that has the page, else to an unreleased version that has it.
+  async function latestWith(product, rel) {
+    if (!rel) return product.latest
+    const order = [product.latest, ...product.versions.filter((v) => v.unreleased && v.id !== product.latest).map((v) => v.id)]
+    for (const id of order) if (await resolve(path.join(siteDir, product.id, id), rel)) return id
+    return product.latest
+  }
+
   function redirect(res, location) {
     res.writeHead(302, { location, 'cache-control': 'no-cache' })
     res.end()
@@ -135,7 +143,7 @@ export function createHandler(siteDir) {
       if (product) {
         // /<product>/ and /<product>/latest/... lead to the newest release.
         if (!second) return redirect(res, `/${product.id}/${product.latest}/${url.search}`)
-        if (second === 'latest') return redirect(res, `/${product.id}/${product.latest}/${rest.join('/')}${url.search}`)
+        if (second === 'latest') return redirect(res, `/${product.id}/${await latestWith(product, rest.join('/'))}/${rest.join('/')}${url.search}`)
         if (!product.versions.some((v) => v.id === second)) return notFound(req, res)
         dir = path.join(siteDir, product.id, second)
         rel = rest.join('/')

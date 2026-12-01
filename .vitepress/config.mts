@@ -5,7 +5,7 @@ import { parse } from 'yaml'
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import { BRAND, brandText } from './brand'
 import { sourceMarkdown } from './markdown'
-import { loadBuild } from './products'
+import { loadBuild, pageRef } from './products'
 
 // One build is one product version, or the landing page (scripts/builder.mjs).
 const build = loadBuild()
@@ -13,7 +13,13 @@ const { product, version, products } = build
 const baseUrl = process.env.PYN_DOCS_BASE_URL?.replace(/\/+$/, '')
 const site = parse(readFileSync(new URL('./site.yml', import.meta.url), 'utf8')) as {
   social: { icon: string; link: string; label: string }
+  quickLinks?: { text: string; page: string }[]
 }
+const quickLinks = (site.quickLinks ?? []).map((q) => {
+  const ref = pageRef(q.page)
+  if (!ref) throw new Error(`site.yml: quick link page ${q.page} is not <product id>/<path>`)
+  return { text: q.text, ...ref }
+})
 
 type NavItem = { link?: string; items?: NavItem[] }
 const firstLink = (items: NavItem[]): string | undefined => {
@@ -31,20 +37,28 @@ function sectionLink(name: unknown): string | undefined {
   }
 }
 
-// Landing entries name a section instead of a page, so they follow the source's nav.
+// A page by product id and path, when the newest release or an unreleased version publishes it.
+function pageLink(page: unknown): string | undefined {
+  const ref = typeof page === 'string' ? pageRef(page) : undefined
+  if (ref && products.find((p) => p.id === ref.id)?.pages?.includes(ref.path)) return ref.link
+}
+
+const entryLink = (entry: Record<string, unknown>) => (entry.page ? pageLink(entry.page) : sectionLink(entry.section))
+
+// Landing entries name a section or a product page instead of a URL, so they follow the source's nav.
 function resolveFeature(input: Record<string, unknown>) {
   const feature = { ...input }
   for (const key of ['title', 'details'] as const)
     if (typeof feature[key] === 'string') feature[key] = (feature[key] as string).replace(BRAND, '<strong>PYN</strong>')
-  if (!feature.section) return feature
-  const link = sectionLink(feature.section)
+  if (!feature.section && !feature.page) return feature
+  const link = entryLink(feature)
   return link
     ? { ...feature, link, linkText: feature.linkText ?? 'Read more' }
     : { ...feature, details: `${feature.details ?? ''} Coming later.`.trim() }
 }
 
 function resolveAction(action: Record<string, unknown>) {
-  return action.section ? { ...action, link: sectionLink(action.section) } : action
+  return action.section || action.page ? { ...action, link: entryLink(action) } : action
 }
 
 // Old releases keep their pages as tagged, so a link that has since broken is reported, not fatal.
@@ -113,6 +127,7 @@ export default defineConfig({
       product: product ? { id: product.id, name: product.name } : null,
       version: version ?? null,
       products: products.map((p) => ({ id: p.id, name: p.name })),
+      quickLinks,
     },
   } as DefaultTheme.Config & { pyn: unknown },
 })

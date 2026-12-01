@@ -3,3 +3,9 @@ social:
   icon: github
   link: https://github.com/avalon-initiative
   label: avalon-initiative on GitHub
+# Header links to a product page, as <product id>/<path>; each leads to the newest version that has the page.
+quickLinks:
+  - text: Downloads
+    page: server/downloads
+  - text: Install the CLI
+    page: server/install-cli

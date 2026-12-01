@@ -9,6 +9,9 @@ pynHero:
   actions:
     - text: Get started
       section: Get started
+    - text: Downloads
+      page: server/downloads
+      variant: secondary
     - text: Read the Concepts
       section: Concepts
       variant: secondary
@@ -19,6 +22,9 @@ features:
   - title: Get started
     section: Get started
     details: Run a server, connect the pyn command and take your first lock.
+  - title: Downloads
+    page: server/downloads
+    details: The command-line client for Linux and macOS, the server binaries and container image, and the web app image.
   - title: Concepts
     section: Concepts
     details: Shared and exclusive paths, commits, branches, merging and locks.
