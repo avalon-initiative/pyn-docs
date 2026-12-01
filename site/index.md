@@ -13,6 +13,9 @@ pynHero:
       section: Concepts
       variant: secondary
 features:
+  - title: Start here
+    section: Start here
+    details: New to version control? A plain-language tour of what pyn does and why, no commands needed.
   - title: Get started
     section: Get started
     details: Run a server, connect the pyn command and take your first lock.
