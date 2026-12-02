@@ -7,7 +7,7 @@ pynHero:
   heading: Merge what can be merged, lock what shouldn't be.
   lede: pyn is version control with git-style collaboration for files that merge and server-enforced exclusive checkout for files that don't, set per path in a versioned policy.
   actions:
-    - text: Get started
+    - text: Get Started
       section: Get started
     - text: Downloads
       page: server/downloads
@@ -16,10 +16,10 @@ pynHero:
       section: Concepts
       variant: secondary
 features:
-  - title: Start here
-    section: Start here
+  - title: Start Here
+    page: server/start-here/
     details: New to version control? A plain-language tour of what pyn does and why, no commands needed.
-  - title: Get started
+  - title: Get Started
     section: Get started
     details: Run a server, connect the pyn command and take your first lock.
   - title: Downloads
@@ -31,7 +31,7 @@ features:
   - title: Guides
     section: Guides
     details: Moving from git or Perforce, game engine projects and troubleshooting.
-  - title: Self-hosting
+  - title: Self-Hosting
     section: Self-hosting
     details: Deployment, backups, load balancing and sign-in providers.
   - title: Reference
