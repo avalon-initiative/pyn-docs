@@ -1,0 +1,43 @@
+image:
+  repository: ghcr.io/avalon-initiative/pyn-docs
+  # Required: an image tag such as sha-<short>. The release has no moving tag the site follows.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+replicas: 2
+
+# The public address of the site (PYN_DOCS_BASE_URL); empty serves relative links only.
+baseUrl: ""
+# Seconds between checks for changed documentation sources (PYN_DOCS_REFRESH_INTERVAL).
+refreshIntervalSeconds: 300
+
+# The builds and clones live in an emptyDir and are rebuilt from the sources after a restart; the first build takes
+# about two minutes, and a pod is ready only once the landing page exists.
+dataSizeLimit: 2Gi
+
+# The in-process site build is the peak: Node sizes its heap from the container limit and runs out at the old 1Gi,
+# so the heap is set explicitly and kept below the limit.
+nodeMaxOldSpaceMB: 1536
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 2Gi
+
+podDisruptionBudget:
+  maxUnavailable: 1
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  annotations: {}
+  # Standard Ingress TLS entries; leave empty when TLS ends in front of the cluster.
+  tls: []
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

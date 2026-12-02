@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pyn-docs.name" . }}
+  labels:
+    {{- include "pyn-docs.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "pyn-docs.selector" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

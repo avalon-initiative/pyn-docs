@@ -66,6 +66,22 @@ jobs:
           npx playwright install --with-deps chromium
           npm run a11y
 
+  chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Lint and render the chart
+        run: |
+          helm lint deploy/helm/pyn-docs --strict --set image.tag=sha-test
+          helm template docs deploy/helm/pyn-docs --set image.tag=sha-test --set ingress.enabled=true --set ingress.host=docs.example.com >/dev/null
+          if helm template docs deploy/helm/pyn-docs >/dev/null 2>&1; then
+            echo "a render without image.tag must fail"
+            exit 1
+          fi
+
   # Images are built by CI only. This builds it without pushing and runs it as deployed (read-only root, tmpfs /tmp,
   # a data volume, no capabilities), reading the checked-out docs so the check needs no fetches.
   image:
