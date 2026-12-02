@@ -1,0 +1,9 @@
+apiVersion: v2
+name: pyn-docs
+description: The pyn documentation site
+type: application
+version: 0.1.0
+appVersion: "main"
+home: https://docs.pynlab.cloud
+sources:
+  - https://github.com/avalon-initiative/pyn-docs

@@ -100,6 +100,19 @@ docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --volume pyn-docs:/data 
   --publish 127.0.0.1:8080:8080 pyn-docs
 ```
 
+On Kubernetes, `deploy/helm/pyn-docs` runs it as a Deployment with an Ingress. The image tag is required and there is no
+moving tag, so a deploy is a version bump:
+
+```bash
+helm upgrade --install docs deploy/helm/pyn-docs --namespace docs --create-namespace \
+  --set image.tag=sha-<short> --set baseUrl=https://docs.example.com \
+  --set ingress.enabled=true --set ingress.className=traefik --set ingress.host=docs.example.com
+```
+
+Every pod builds the site itself into an `emptyDir` after a start, which takes about two and a half minutes, and is ready
+only once the landing page exists (`/healthz` answers `"ready":true`). The build needs about 1.5 GiB, so the default memory
+request is 1.5Gi and the limit 2Gi, with the Node heap set below the limit (`nodeMaxOldSpaceMB`); a lower limit makes the build run out of memory.
+
 `deploy/compose.yaml` runs it next to other services: read-only, a tmpfs `/tmp`, all capabilities dropped, no new
 privileges, a named volume for `/data`, a health check and capped logs. It publishes no ports; it joins the external
 network named by `PYN_DOCS_NETWORK` (default `compose_infra`), where the proxy or tunnel reaches it as
@@ -119,6 +132,7 @@ network named by `PYN_DOCS_NETWORK` (default `compose_infra`), where the proxy o
 | `scripts/dev.mjs` | The dev server for one product or the landing page |
 | `scripts/a11y.mjs` | The accessibility check |
 | `Dockerfile`, `deploy/compose.yaml` | The image and a compose example |
+| `deploy/helm/pyn-docs/` | A Helm chart for the image |
 | `site/` | The landing page (`index.md`), the site's own pages and their `public/` files |
 | `.vitepress/config.mts` | Site configuration, read per build from the descriptor the builder writes (`PYN_DOCS_BUILD`) |
 | `.vitepress/markdown.ts` | Build-time Markdown fixes for the sources |

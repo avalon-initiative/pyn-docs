@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pyn-docs.name" . }}
+  labels:
+    {{- include "pyn-docs.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "pyn-docs.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pyn-docs.selector" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "pyn-docs.selector" . | nindent 14 }}
+      containers:
+        - name: docs
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required (for example sha-1a2b3c4)" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: PYN_DOCS_BASE_URL
+              value: {{ .Values.baseUrl | quote }}
+            - name: PYN_DOCS_REFRESH_INTERVAL
+              value: {{ .Values.refreshIntervalSeconds | quote }}
+            - name: NODE_OPTIONS
+              value: {{ printf "--max-old-space-size=%v" .Values.nodeMaxOldSpaceMB | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # /healthz answers 200 before the first build; "ready":true means the landing page exists.
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "wget -q -O- http://127.0.0.1:8080/healthz | grep -q '\"ready\":true'"]
+            periodSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "wget -q -O- http://127.0.0.1:8080/healthz | grep -q '\"ready\":true'"]
+            periodSeconds: 10
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: {{ .Values.dataSizeLimit }}
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
