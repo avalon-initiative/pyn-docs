@@ -5,7 +5,7 @@ metadata:
   labels:
     {{- include "pyn-docs.labels" . | nindent 4 }}
 spec:
-  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
   selector:
     matchLabels:
       {{- include "pyn-docs.selector" . | nindent 6 }}

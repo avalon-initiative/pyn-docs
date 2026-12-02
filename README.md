@@ -111,7 +111,7 @@ helm upgrade --install docs deploy/helm/pyn-docs --namespace docs --create-names
 
 Every pod builds the site itself into an `emptyDir` after a start, which takes about two and a half minutes, and is ready
 only once the landing page exists (`/healthz` answers `"ready":true`). The build needs about 1.5 GiB, so the default memory
-limit is 2Gi with the Node heap set below it (`nodeMaxOldSpaceMB`); a lower limit makes the build run out of memory.
+request is 1.5Gi and the limit 2Gi, with the Node heap set below the limit (`nodeMaxOldSpaceMB`); a lower limit makes the build run out of memory.
 
 `deploy/compose.yaml` runs it next to other services: read-only, a tmpfs `/tmp`, all capabilities dropped, no new
 privileges, a named volume for `/data`, a health check and capped logs. It publishes no ports; it joins the external

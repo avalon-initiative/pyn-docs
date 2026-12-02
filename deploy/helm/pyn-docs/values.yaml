@@ -15,19 +15,21 @@ refreshIntervalSeconds: 300
 # about two minutes, and a pod is ready only once the landing page exists.
 dataSizeLimit: 2Gi
 
-# The in-process site build is the peak: Node sizes its heap from the container limit and runs out at the old 1Gi,
-# so the heap is set explicitly and kept below the limit.
+# The in-process site build is the peak, about 1.5Gi measured; steady state is about 50Mi. The request covers the peak so
+# the scheduler never overcommits a node when a build runs, and the Node heap is set below the limit (Node sizes it from
+# the container limit and ran out of heap at 1Gi).
 nodeMaxOldSpaceMB: 1536
 
 resources:
   requests:
     cpu: 100m
-    memory: 512Mi
+    memory: 1536Mi
   limits:
     memory: 2Gi
 
+# At least this many pods stay up through a drain or an upgrade.
 podDisruptionBudget:
-  maxUnavailable: 1
+  minAvailable: 1
 
 ingress:
   enabled: false
