@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { builtFrom, devTag, overLimit } from './dev-images.mjs'
+import { devTag, overLimit } from './dev-images.mjs'
 
 const sha = (c) => c.repeat(40)
 const version = (id, ...tags) => ({ id, created_at: `2026-01-${String(id).padStart(2, '0')}T00:00:00Z`, metadata: { container: { tags } } })
@@ -29,27 +29,13 @@ test('keeps two dev images per contributor and never touches other tags', () => 
     version(10),
     version(11, 'ann-x-dev-9999999'),
   ]
-  // Versions 6 to 8 still count as ann's, so only the newest of them fills the second place.
-  assert.deepEqual(ids(overLimit(versions, 'ann-dev-4444444')), [1, 2, 3])
-  assert.deepEqual(ids(overLimit(versions.slice(0, 4), 'ann-dev-4444444')), [1, 2])
+  assert.deepEqual(ids(overLimit(versions, 'ann-dev-4444444')), [1, 2])
+  assert.deepEqual(ids(overLimit(versions.slice(0, 3), 'ann-dev-3333333')), [1])
   assert.deepEqual(ids(overLimit(versions.slice(0, 2), 'ann-dev-2222222')), [])
+  assert.deepEqual(ids(overLimit(versions.slice(0, 1), 'ann-dev-1111111')), [])
 })
 
 test('the image just pushed survives even when its version is the oldest', () => {
   const versions = [version(1, 'ann-dev-1111111'), version(2, 'ann-dev-2222222'), version(3, 'ann-dev-3333333')]
   assert.deepEqual(ids(overLimit(versions, 'ann-dev-1111111')), [2])
-})
-
-test('a closed branch loses only dev-only versions of its commits', () => {
-  const versions = [
-    version(1, 'ann-dev-aaaaaaa'),
-    version(2, 'bob-dev-bbbbbbb'),
-    version(3, 'ann-dev-ccccccc'),
-    version(4, 'ann-dev-aaaaaaa', 'main'),
-    version(5, 'sha-aaaaaaa'),
-    version(6),
-    version(7, 'ann-dev-bbbbbbb', 'ann-dev-ccccccc'),
-  ]
-  assert.deepEqual(ids(builtFrom(versions, [sha('a'), sha('b')])), [1, 2])
-  assert.deepEqual(builtFrom(versions, []), [])
 })

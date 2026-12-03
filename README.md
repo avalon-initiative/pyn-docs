@@ -99,8 +99,10 @@ NODE_AUTH_TOKEN=$(gh auth token) docker build --secret id=npm_token,env=NODE_AUT
 
 A pull request to `main` opened from a branch of this repository (not from a fork or Dependabot) also publishes
 `:<contributor>-dev-<commit>` for `linux/amd64`, once; later pushes build nothing. Run the "Dev image" workflow by hand to
-build any branch. At most two dev images per contributor are kept, and a branch's are removed when its pull request
-closes. The run summary names the image; nothing is deployed.
+build any branch. Each contributor keeps two dev images: after a successful push, anything older than the new one and the one before it is deleted. A
+failed build deletes nothing, and closing or merging a pull request deletes nothing. One contributor's runs go one at a
+time, across branches; if several are waiting, GitHub runs only the latest. The run summary names the image; nothing is
+deployed.
 
 To try it against local checkouts instead of git, mount their `docs/` read-only and set the source variables:
 
@@ -146,7 +148,7 @@ reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag
 | `scripts/headers.mjs` | The security headers the server sends |
 | `scripts/dev.mjs` | The dev server for one product or the landing page |
 | `scripts/a11y.mjs` | The accessibility check |
-| `scripts/dev-images.mjs` | Dev image labels and cleanup, for `.github/workflows/dev-image.yml` |
+| `scripts/dev-images.mjs` | Dev image labels and pruning, for `.github/workflows/dev-image.yml` |
 | `Dockerfile`, `deploy/compose.yaml` | The image and a compose example |
 | `deploy/helm/pyn-docs/` | A Helm chart for the image |
 | `site/` | The landing page (`index.md`), the site's own pages and their `public/` files |

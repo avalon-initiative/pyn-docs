@@ -1,18 +1,18 @@
 # Publishes a dev image when a pull request to main is opened from a branch of this repository, or by hand on any
-# branch, and removes a branch's dev images when its pull request closes. It never deploys.
+# branch, replacing the contributor's previous one. It never deploys.
 name: Dev image
 
 on:
   pull_request:
-    types: [opened, closed]
+    types: [opened]
     branches: [main]
   workflow_dispatch:
 
 permissions: {}
 
-# Per branch, so the cleanup waits for a build still running.
+# One group per contributor: builds on two branches never prune each other's image mid-run.
 concurrency:
-  group: dev-image-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  group: dev-image-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.user.login || github.actor }}
   cancel-in-progress: false
 
 jobs:
@@ -67,7 +67,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Keep two dev images per contributor
+      - name: Keep only the newest dev image per contributor
         run: node scripts/dev-images.mjs prune
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -84,23 +84,3 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
         env:
           TAG: ${{ steps.label.outputs.tag }}
-
-  cleanup:
-    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: read
-      packages: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Remove the branch's dev images
-        run: node scripts/dev-images.mjs close
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: ${{ github.event.pull_request.head.ref }}
