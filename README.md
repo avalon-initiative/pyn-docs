@@ -97,6 +97,11 @@ CI builds and smoke-tests the image on every pull request without pushing it; ea
 NODE_AUTH_TOKEN=$(gh auth token) docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -t pyn-docs .
 ```
 
+A pull request to `main` opened from a branch of this repository (not from a fork or Dependabot) also publishes
+`:<contributor>-dev-<commit>` for `linux/amd64`, once; later pushes build nothing. Run the "Dev image" workflow by hand to
+build any branch. At most two dev images per contributor are kept, and a branch's are removed when its pull request
+closes. The run summary names the image; nothing is deployed.
+
 To try it against local checkouts instead of git, mount their `docs/` read-only and set the source variables:
 
 ```bash
@@ -141,6 +146,7 @@ reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag
 | `scripts/headers.mjs` | The security headers the server sends |
 | `scripts/dev.mjs` | The dev server for one product or the landing page |
 | `scripts/a11y.mjs` | The accessibility check |
+| `scripts/dev-images.mjs` | Dev image labels and cleanup, for `.github/workflows/dev-image.yml` |
 | `Dockerfile`, `deploy/compose.yaml` | The image and a compose example |
 | `deploy/helm/pyn-docs/` | A Helm chart for the image |
 | `site/` | The landing page (`index.md`), the site's own pages and their `public/` files |
