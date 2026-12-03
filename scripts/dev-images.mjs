@@ -4,7 +4,7 @@ import { appendFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
 const DEV_TAG = /^([a-z0-9]+(?:-[a-z0-9]+)*)-dev-[0-9a-f]{7}$/
-const KEEP = 1
+const KEEP = 2
 
 export function devTag(login, sha) {
   // Truncated so the whole tag stays well under the registry's 128 characters.

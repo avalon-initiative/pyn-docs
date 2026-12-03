@@ -15,7 +15,7 @@ test('labels are lowercased and sanitised', () => {
   assert.throws(() => devTag('ann', 'main'))
 })
 
-test('keeps one dev image per contributor and never touches other tags', () => {
+test('keeps two dev images per contributor and never touches other tags', () => {
   const versions = [
     version(1, 'ann-dev-1111111'),
     version(2, 'ann-dev-2222222'),
@@ -29,12 +29,13 @@ test('keeps one dev image per contributor and never touches other tags', () => {
     version(10),
     version(11, 'ann-x-dev-9999999'),
   ]
-  assert.deepEqual(ids(overLimit(versions, 'ann-dev-4444444')), [1, 2, 3])
-  assert.deepEqual(ids(overLimit(versions.slice(0, 2), 'ann-dev-2222222')), [1])
+  assert.deepEqual(ids(overLimit(versions, 'ann-dev-4444444')), [1, 2])
+  assert.deepEqual(ids(overLimit(versions.slice(0, 3), 'ann-dev-3333333')), [1])
+  assert.deepEqual(ids(overLimit(versions.slice(0, 2), 'ann-dev-2222222')), [])
   assert.deepEqual(ids(overLimit(versions.slice(0, 1), 'ann-dev-1111111')), [])
 })
 
 test('the image just pushed survives even when its version is the oldest', () => {
   const versions = [version(1, 'ann-dev-1111111'), version(2, 'ann-dev-2222222'), version(3, 'ann-dev-3333333')]
-  assert.deepEqual(ids(overLimit(versions, 'ann-dev-1111111')), [2, 3])
+  assert.deepEqual(ids(overLimit(versions, 'ann-dev-1111111')), [2])
 })

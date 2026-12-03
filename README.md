@@ -99,7 +99,7 @@ NODE_AUTH_TOKEN=$(gh auth token) docker build --secret id=npm_token,env=NODE_AUT
 
 A pull request to `main` opened from a branch of this repository (not from a fork or Dependabot) also publishes
 `:<contributor>-dev-<commit>` for `linux/amd64`, once; later pushes build nothing. Run the "Dev image" workflow by hand to
-build any branch. Each contributor keeps one dev image: after a successful push, their previous ones are deleted. A
+build any branch. Each contributor keeps two dev images: after a successful push, anything older than the new one and the one before it is deleted. A
 failed build deletes nothing, and closing or merging a pull request deletes nothing. One contributor's runs go one at a
 time, across branches; if several are waiting, GitHub runs only the latest. The run summary names the image; nothing is
 deployed.
