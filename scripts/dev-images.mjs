@@ -24,11 +24,11 @@ function removable(versions, chosen) {
 export function overLimit(versions, current) {
   const contributor = DEV_TAG.exec(current)[1]
   const own = (tag) => DEV_TAG.exec(tag)?.[1] === contributor
-  const others = versions
-    .filter((v) => !tagsOf(v).includes(current) && tagsOf(v).some(own))
+  // Only deletable versions take a place, so a protected one never pushes out the previous dev image.
+  const others = removable(versions, own)
+    .filter((v) => !tagsOf(v).includes(current))
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id)
-  const old = new Set(others.slice(KEEP - 1).map((v) => v.id))
-  return removable(versions, (tag, v) => own(tag) && old.has(v.id))
+  return others.slice(KEEP - 1)
 }
 
 async function api(url, method = 'GET') {
