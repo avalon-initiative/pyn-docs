@@ -6,7 +6,7 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, rm } from 'node:fs/promises'
+import { lstat, mkdir, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
@@ -127,7 +127,9 @@ async function checkout(source, version) {
   await rm(tree, { recursive: true, force: true })
   await mkdir(tree, { recursive: true })
   await git(['--git-dir', repo, '--work-tree', tree, 'checkout', '--force', commit, '--', source.docs])
-  return { docsDir: path.join(tree, source.docs), commit }
+  const docsDir = path.join(tree, source.docs)
+  if (!(await lstat(docsDir)).isDirectory()) throw new Error(`${source.id}: ${source.docs} at ${commit} is not a directory`)
+  return { docsDir, commit }
 }
 
 function stamp() {

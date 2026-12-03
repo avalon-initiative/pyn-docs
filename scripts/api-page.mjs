@@ -1,8 +1,8 @@
 // Writes the HTTP API pages for a source with `openapi` (a path in its docs directory): api.md, the Scalar
 // reference, and api-operations.md, a searchable list of operations. Both are added to the Reference section.
-import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { regularFile, sourcePage } from './prepare-content.mjs'
 
 const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options', 'trace']
 const REFERENCE = 'Reference'
@@ -76,6 +76,7 @@ function operationsPage(spec) {
   return out.join('\n')
 }
 
+// The theme shows the reference for `apiSpec` (theme/Layout.vue).
 function apiPage(openapi) {
   return [
     '---',
@@ -84,9 +85,8 @@ function apiPage(openapi) {
     'sidebar: false',
     'aside: false',
     'search: false',
+    `apiSpec: ${JSON.stringify(openapi)}`,
     '---',
-    '',
-    `<ApiReference spec="${openapi}" />`,
     '',
   ].join('\n')
 }
@@ -94,16 +94,16 @@ function apiPage(openapi) {
 export async function writeApiPages(source, { docsDir, outDir, sidebar, link }) {
   if (!source.openapi) return
   const file = path.join(docsDir, source.openapi)
-  if (!existsSync(file)) {
+  if (!(await regularFile(file))) {
     console.warn(`${source.id}: openapi ${source.openapi} not found, no HTTP API pages`)
     return
   }
   for (const page of ['api.md', 'api-operations.md']) {
-    if (existsSync(path.join(outDir, page))) throw new Error(`${source.id}: ${page} exists in the source; it is generated`)
+    if (await regularFile(path.join(outDir, page))) throw new Error(`${source.id}: ${page} exists in the source; it is generated`)
   }
   const spec = JSON.parse(await readFile(file, 'utf8'))
   await writeFile(path.join(outDir, 'api.md'), apiPage(source.openapi))
-  await writeFile(path.join(outDir, 'api-operations.md'), operationsPage(spec))
+  await writeFile(path.join(outDir, 'api-operations.md'), sourcePage(operationsPage(spec), 'HTTP API operations'))
 
   let section = sidebar.find((s) => s.text === REFERENCE)
   if (!section) {

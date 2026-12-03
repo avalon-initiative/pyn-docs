@@ -94,7 +94,11 @@ export default defineConfig({
     // One theme of CSS variables, mapped onto the library's syntax tokens in theme/pyn.css.
     theme: createCssVariablesTheme({ name: 'pyn', variablePrefix: '--shiki-' }),
     config: sourceMarkdown(product),
+    // `{...}` after an element would add attributes, event handlers among them.
+    ...(product ? { attrs: { disable: true } } : {}),
   },
+  // Site data goes in a script file, so the inline scripts are the fixed ones the CSP allows (scripts/headers.mjs).
+  metaChunk: true,
   // A proxy may drop a folder URL's trailing slash; put it back before the router resolves the page.
   transformHead({ pageData }) {
     if (pageData.relativePath !== 'index.md' && !pageData.relativePath.endsWith('/index.md')) return

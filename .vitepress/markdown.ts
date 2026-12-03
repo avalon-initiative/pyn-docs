@@ -2,27 +2,15 @@ import path from 'node:path'
 import type { MarkdownRenderer } from 'vitepress'
 import { BRAND } from './brand'
 import { fillUrl, type Product } from './products'
+import { sanitize } from './sanitize'
 
 type Token = ReturnType<MarkdownRenderer['parse']>[number]
 type Env = { relativePath?: string }
 
 const ISSUE = /(^|[^\w&/.#-])#(\d+)\b/g
 const SCHEME = /^[a-z][a-z\d+.-]*:/i
-const TAG = /^<\/?([A-Za-z][\w-]*)/
-// Inline HTML a CommonMark renderer would pass through; anything else (`<path>` outside a code span) is text,
-// since Vue would read it as an unclosed component.
-const HTML_TAGS = new Set(
-  ('a abbr b bdi bdo br cite code data del details dfn div em i img ins kbd mark p picture pre q rp rt ruby ' +
-    's samp small source span strong sub summary sup table tbody td tfoot th thead time tr u var video wbr')
-    .split(' '),
-)
 
 type TokenCtor = new (type: string, tag: string, nesting: number) => Token
-
-function isUnknownTag(html: string) {
-  const tag = TAG.exec(html)?.[1]
-  return !!tag && !HTML_TAGS.has(tag.toLowerCase())
-}
 
 // Splits a text token so each bare `#123` becomes a link to the source repository's issue.
 function issueTokens(text: string, product: Product, Ctor: TokenCtor): Token[] | null {
@@ -65,14 +53,42 @@ function rewriteHref(href: string, page: string, product: Product): string {
   return href
 }
 
-type BlockRule = { name: string; fn: (...args: never[]) => boolean }
+// HTML is off for sources, so comments are dropped here rather than shown as text.
+function dropComments(md: MarkdownRenderer) {
+  md.block.ruler.before(
+    'paragraph',
+    'pyn_comment',
+    (state, startLine, endLine, silent) => {
+      if (state.sCount[startLine] - state.blkIndent >= 4) return false
+      const start = state.bMarks[startLine] + state.tShift[startLine]
+      if (!state.src.startsWith('<!--', start)) return false
+      const close = state.src.indexOf('-->', start + 4)
+      if (close < 0) return false
+      let line = startLine
+      while (line < endLine - 1 && state.eMarks[line] < close + 3) line++
+      // Text after the comment on its closing line makes it a paragraph with an inline comment.
+      if (state.src.slice(close + 3, state.eMarks[line]).trim()) return false
+      if (!silent) state.line = line + 1
+      return true
+    },
+    { alt: ['paragraph', 'reference', 'blockquote'] },
+  )
+  md.inline.ruler.before('autolink', 'pyn_comment', (state) => {
+    if (!state.src.startsWith('<!--', state.pos)) return false
+    const close = state.src.indexOf('-->', state.pos + 4)
+    if (close < 0 || close + 3 > state.posMax) return false
+    state.pos = close + 3
+    return true
+  })
+}
 
-// Sources are written for CommonMark renderers, where a tag at a line start (`<path>` wrapped from a code
-// span) cannot interrupt a paragraph; VitePress's component rule lets it, so take paragraph out of its alt.
-function commonMarkHtmlBlocks(md: MarkdownRenderer) {
-  const rules = (md.block.ruler as unknown as { __rules__: BlockRule[] }).__rules__
-  const html = rules.find((r) => r.name === 'html_block')
-  if (html) md.block.ruler.at('html_block', html.fn as never, { alt: ['reference', 'blockquote'] })
+// Source pages are data: no HTML, no file snippets, and v-pre so Vue evaluates nothing in them.
+function inert(md: MarkdownRenderer) {
+  md.set({ html: false })
+  md.block.ruler.disable('snippet')
+  dropComments(md)
+  const render = md.render.bind(md)
+  md.render = (src, env) => `<div v-pre>${sanitize(render(src, env), (env as Env | undefined)?.relativePath ?? '')}</div>`
 }
 
 // Splits a text token so each bare product name becomes **PYN**; code spans are their own tokens and stay as written.
@@ -99,7 +115,6 @@ function brandTokens(text: string, Ctor: TokenCtor): Token[] | null {
 // A product build's pages are its docs/ at the source root; the landing build passes no product.
 export function sourceMarkdown(product?: Product) {
   return (md: MarkdownRenderer) => {
-    commonMarkHtmlBlocks(md)
     md.core.ruler.push('pyn_brand', (state) => {
       const Ctor = state.Token as unknown as TokenCtor
       for (const block of state.tokens) {
@@ -108,6 +123,7 @@ export function sourceMarkdown(product?: Product) {
       }
     })
     if (!product) return
+    inert(md)
     md.core.ruler.push('pyn_source_links', (state) => {
       const page = (state.env as Env).relativePath ?? ''
       const Ctor = state.Token as unknown as TokenCtor
@@ -123,8 +139,6 @@ export function sourceMarkdown(product?: Product) {
             if (href) t.attrSet('href', rewriteHref(href, page, product))
           } else if (t.type === 'link_close') {
             linkDepth--
-          } else if (t.type === 'html_inline' && isUnknownTag(t.content)) {
-            t.type = 'text'
           } else if (t.type === 'text' && !linkDepth && !inHeading) {
             const split = issueTokens(t.content, product, Ctor)
             if (split) {
