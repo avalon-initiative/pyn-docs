@@ -31,6 +31,20 @@ resources:
 podDisruptionBudget:
   minAvailable: 1
 
+# The pod builds content fetched from other repositories, so it is kept off the cluster and private networks: it
+# accepts the site port only and reaches DNS and public HTTPS (the git fetches). Needs a CNI that enforces policies.
+networkPolicy:
+  enabled: true
+  # NetworkPolicy peers allowed to reach the site port, such as the ingress controller; empty allows any source.
+  ingressFrom: []
+  # Ranges the HTTPS egress never reaches.
+  egressExcept:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 100.64.0.0/10
+    - 169.254.0.0/16
+
 ingress:
   enabled: false
   className: ""

@@ -1,7 +1,7 @@
 // Copies one product's docs/ into a build's source directory (pages and images) and its public/ (other files),
 // and writes .source.json there with the sidebar and the pages left out.
 import { existsSync } from 'node:fs'
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
@@ -14,10 +14,37 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const IMAGE = /\.(png|jpe?g|gif|svg|webp|avif)$/i
 
 const MANIFEST = '.source.json'
+// Other files are served as they are, so nothing a browser would run.
+const PUBLIC = /\.(json|ya?ml|toml|txt|csv|pdf)$/i
+// Paths end up in URLs, imports and inline data; brackets would make a VitePress dynamic route.
+const SAFE_PATH = /^[\p{L}\p{N} ._()+/-]+$/u
+const FRONT_MATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/
 
 function frontMatter(text) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text)
+  const m = FRONT_MATTER.exec(text)
   return m ? (parse(m[1]) ?? {}) : {}
+}
+
+// VitePress reads `<!-- @include: file -->` from the raw text, before Markdown; a zero-width space stops it.
+const noIncludes = (text) => text.replace(/(<!--\s*)@include:/g, '$1\u200b@include:')
+
+const plain = (value) => String(value).replace(/[<>]/g, '')
+
+const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+// The front matter is rewritten with only a title and description: source keys could add head tags or layouts, and
+// `---js` front matter is evaluated. The block written here is the only one VitePress reads.
+export function sourcePage(text, title) {
+  const bare = text.replace(/^\uFEFF/, '')
+  const { description } = frontMatter(bare)
+  const lines = [`title: ${JSON.stringify(plain(title))}`]
+  if (typeof description === 'string') lines.push(`description: ${JSON.stringify(plain(description))}`)
+  return noIncludes(`---\n${lines.join('\n')}\n---\n${bare.replace(FRONT_MATTER, '')}`)
+}
+
+// A symlink in a source could point anywhere on the machine.
+export async function regularFile(file) {
+  return existsSync(file) && (await lstat(file)).isFile()
 }
 
 function pageTitle(text, fm) {
@@ -31,6 +58,10 @@ async function walk(dir, base = '') {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (entry.name.startsWith('.') || entry.name.startsWith('_')) continue
     const rel = base ? `${base}/${entry.name}` : entry.name
+    if (!SAFE_PATH.test(rel)) {
+      console.warn(`skipped unsafe file name ${JSON.stringify(rel)}`)
+      continue
+    }
     if (entry.isDirectory()) out.push(...(await walk(path.join(dir, entry.name), rel)))
     else if (entry.isFile()) out.push(rel)
   }
@@ -81,17 +112,25 @@ export async function prepare(source, { src, outDir, ref }) {
         continue
       }
       const out = outPath(rel, files)
-      pages.set(rel, { out, title: pageTitle(text, fm) ?? rel })
+      const title = String(pageTitle(text, fm) ?? rel)
+      pages.set(rel, { out, title })
       to = path.join(pagesDir, out)
-    } else {
-      to = path.join(IMAGE.test(rel) ? pagesDir : publicDir, rel)
+      await mkdir(path.dirname(to), { recursive: true })
+      await writeFile(to, sourcePage(text, title))
+      continue
+    }
+    if (IMAGE.test(rel)) to = path.join(pagesDir, rel)
+    else if (PUBLIC.test(rel)) to = path.join(publicDir, rel)
+    else {
+      skipped.push(rel)
+      continue
     }
     await mkdir(path.dirname(to), { recursive: true })
     await copyFile(from, to)
   }
 
   const ownNav = path.join(src, '_nav.yml')
-  const navFile = existsSync(ownNav) ? ownNav : path.resolve(root, source.fallbackNav)
+  const navFile = (await regularFile(ownNav)) ? ownNav : path.resolve(root, source.fallbackNav)
   const listed = new Set()
   // A nav entry is a page path, {path, title}, or a nested {section, pages, collapsed}. Every group is collapsible and
   // starts closed unless `collapsed: false`; the group holding the current page opens itself.
@@ -110,9 +149,9 @@ export async function prepare(source, { src, outDir, ref }) {
         continue
       }
       listed.add(rel)
-      items.push({ text: brandText((typeof entry === 'object' && entry.title) || page.title), link: pageLink(page.out) })
+      items.push({ text: escapeHtml(brandText(String((typeof entry === 'object' && entry.title) || page.title))), link: pageLink(page.out) })
     }
-    return items.length ? { text: brandText(section.section), collapsed: section.collapsed ?? true, items } : null
+    return items.length ? { text: escapeHtml(brandText(String(section.section))), collapsed: section.collapsed ?? true, items } : null
   }
   const sidebar = (parse(await readFile(navFile, 'utf8')) ?? []).map((s) => group(s)).filter(Boolean)
   for (const rel of pages.keys()) {

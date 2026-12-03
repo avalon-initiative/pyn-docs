@@ -7,6 +7,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { SECURITY_HEADERS, SVG_CSP } from './headers.mjs'
 import { landingLink } from './builder.mjs'
 
 const TYPES = {
@@ -80,8 +81,8 @@ export function createHandler(siteDir) {
     const headers = {
       'content-type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
       'cache-control': code === 200 ? cacheControl(urlPath, file) : 'no-cache',
-      'x-content-type-options': 'nosniff',
     }
+    if (path.extname(file).toLowerCase() === '.svg') headers['content-security-policy'] = SVG_CSP
     if (code === 200) headers.etag = etag
     if (code === 200 && req.headers['if-none-match'] === etag) {
       res.writeHead(304, headers)
@@ -117,6 +118,7 @@ export function createHandler(siteDir) {
   }
 
   return async (req, res) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value)
     try {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.writeHead(405, { allow: 'GET, HEAD' })

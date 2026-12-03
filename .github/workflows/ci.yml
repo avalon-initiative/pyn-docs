@@ -53,6 +53,10 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      # A hostile docs source must build to text, and every response must carry the security headers.
+      - name: Test
+        run: npm test
+
       # Each product's main from the local checkouts, plus the landing page with the fixture page; fails on dead
       # internal links.
       - name: Build
@@ -140,6 +144,10 @@ jobs:
           if [ -z "$ready" ]; then echo "::error::the site did not become ready"; status=1; fi
           for path in / /server/ /server/main/quickstart /web/ /web/main/trust-boundary /versions.json; do
             if get "$path" > /dev/null; then echo "ok   $path"; else echo "::error::GET $path failed"; status=1; fi
+          done
+          headers=$(docker exec pyn-docs wget -S -q -O /dev/null http://127.0.0.1:8080/ 2>&1)
+          for name in content-security-policy strict-transport-security x-frame-options; do
+            grep -qi "$name:" <<< "$headers" || { echo "::error::no $name header"; status=1; }
           done
           docker logs pyn-docs
           exit "$status"

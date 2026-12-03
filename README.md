@@ -23,6 +23,7 @@ npm run dev -- web     # another product; `landing` for the landing page
 npm run build          # every product's local docs as `main`, plus the landing page, into .data/; fails on dead links
 npm run preview        # serve .data/site on http://localhost:8080
 npm run typecheck
+npm test               # a hostile docs source builds to text, and the security headers; needs no checkouts
 ```
 
 To read a product's docs from somewhere else, point its variable from `sources.yml` at a `docs/` directory
@@ -77,6 +78,10 @@ links; builds from git only warn, since a released page cannot be fixed (`PYN_DO
 served at once, with clean URLs, each version's 404 page, hashed assets cached for a year and HTML revalidated on every
 request, and `/healthz` for health checks.
 
+Every response carries a Content-Security-Policy (no framing, no scripts but the site's own files and VitePress's three
+fixed inline ones), `X-Frame-Options`, `Strict-Transport-Security`, `nosniff` and a referrer policy, from
+`scripts/headers.mjs`. A VitePress upgrade that changes an inline script fails `npm test` until its hash is updated.
+
 ## Image
 
 `ghcr.io/avalon-initiative/pyn-docs` runs `npm start`: one Node process that serves the site on port 8080 and runs the
@@ -113,10 +118,14 @@ Every pod builds the site itself into an `emptyDir` after a start, which takes a
 only once the landing page exists (`/healthz` answers `"ready":true`). The build needs about 1.5 GiB, so the default memory
 request is 1.5Gi and the limit 2Gi, with the Node heap set below the limit (`nodeMaxOldSpaceMB`); a lower limit makes the build run out of memory.
 
+The chart adds a NetworkPolicy: the pods accept the site port only and reach DNS and public HTTPS, nothing on private
+networks (`networkPolicy` in `values.yaml`; `ingressFrom` narrows who may connect). A source served from a private
+address or another port needs that changed.
+
 `deploy/compose.yaml` runs it next to other services: read-only, a tmpfs `/tmp`, all capabilities dropped, no new
 privileges, a named volume for `/data`, a health check and capped logs. It publishes no ports; it joins the external
-network named by `PYN_DOCS_NETWORK` (default `compose_infra`), where the proxy or tunnel reaches it as
-`http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag such as `main`) and, optionally, `PYN_DOCS_BASE_URL`,
+network named by `PYN_DOCS_NETWORK` (default `pyn-docs`), which only the proxy or tunnel should also join and where it
+reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag such as `main`) and, optionally, `PYN_DOCS_BASE_URL`,
 `PYN_DOCS_REFRESH_INTERVAL` and `PYN_DOCS_SOURCES` in `.env` next to it.
 
 ## Layout
@@ -129,6 +138,7 @@ network named by `PYN_DOCS_NETWORK` (default `compose_infra`), where the proxy o
 | `scripts/builder.mjs` | Runs one VitePress build (a product version or the landing page) in a work directory |
 | `scripts/refresh.mjs` | The refresher |
 | `scripts/serve.mjs` | The static server (and, with `--refresh`, the refresher) |
+| `scripts/headers.mjs` | The security headers the server sends |
 | `scripts/dev.mjs` | The dev server for one product or the landing page |
 | `scripts/a11y.mjs` | The accessibility check |
 | `Dockerfile`, `deploy/compose.yaml` | The image and a compose example |
@@ -136,6 +146,7 @@ network named by `PYN_DOCS_NETWORK` (default `compose_infra`), where the proxy o
 | `site/` | The landing page (`index.md`), the site's own pages and their `public/` files |
 | `.vitepress/config.mts` | Site configuration, read per build from the descriptor the builder writes (`PYN_DOCS_BUILD`) |
 | `.vitepress/markdown.ts` | Build-time Markdown fixes for the sources |
+| `.vitepress/sanitize.ts` | The HTML allowlist for source pages |
 | `.vitepress/theme/` | The default theme extended with the pyn tokens (`pyn.css`), the landing hero and the version picker |
 
 Served layout, under `$PYN_DOCS_DATA/site`: `versions.json`, `_root` (the landing build) and `<product>/<version>`, each
@@ -144,6 +155,11 @@ a link to a build in `$PYN_DOCS_DATA/builds`.
 ## How a source becomes pages
 
 - A version without `docs/README.md` gets a home page listing its sidebar.
+- Source pages are plain CommonMark and are never run: HTML in them shows as text (comments are dropped), `{{ }}` is
+  not evaluated, `{...}` attributes, `<<<` snippets and `@include` are off, and only the `title` and `description` front
+  matter keys are read. The rendered HTML passes an allowlist (`.vitepress/sanitize.ts`); images must be files in
+  `docs/` or `https` addresses. Of other files only data files (JSON, YAML, TOML, text, CSV, PDF) are published, and
+  symlinks and unusual file names are skipped.
 - Every Markdown file in the source `docs/` is published, except files and folders starting with `.` or `_`, pages with
   `audience: maintainer` in their front matter, and the source's `skip` list in `sources.yml`. A folder's `README.md`
   is served as its index.
@@ -160,8 +176,6 @@ a link to a build in `$PYN_DOCS_DATA/builds`.
   relative link that leaves `docs/`, or points at a page that is not published, becomes a link to that file in the
   source repository at the version's branch or tag. Both links come from the source's `issueUrl` and `fileUrl`
   templates in `sources.yml`, so no code host's URL shape is built into the site.
-- Sources are written for CommonMark renderers, so a tag at the start of a wrapped line does not end a paragraph and an
-  unknown inline tag (`<path>` outside a code span) is shown as text.
 
 ## Landing page
 

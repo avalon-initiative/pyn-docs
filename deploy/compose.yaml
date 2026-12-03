@@ -1,5 +1,5 @@
-# The docs site next to the other services. It publishes no ports: it joins the proxy's or tunnel's network and is
-# reached there as http://pyn-docs:8080. Settings go in .env next to this file.
+# The docs site. It publishes no ports and has a network of its own, which only the proxy or tunnel should also join
+# (docker network create pyn-docs); it is reached there as http://pyn-docs:8080. Settings go in .env next to this file.
 name: pyn-docs
 
 x-logging: &logging
@@ -43,4 +43,4 @@ volumes:
 networks:
   proxy:
     external: true
-    name: ${PYN_DOCS_NETWORK:-compose_infra}
+    name: ${PYN_DOCS_NETWORK:-pyn-docs}
