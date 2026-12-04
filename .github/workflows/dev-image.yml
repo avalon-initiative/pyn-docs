@@ -1,47 +1,35 @@
-# Publishes a dev image when a pull request to main is opened from a branch of this repository, or by hand on any
-# branch, replacing the contributor's previous one. It never deploys.
+# Publishes a dev image of any branch, run by hand, keeping the contributor's newest two. It never deploys.
 name: Dev image
 
 on:
-  pull_request:
-    types: [opened]
-    branches: [main]
   workflow_dispatch:
 
 permissions: {}
 
 # One group per contributor: builds on two branches never prune each other's image mid-run.
 concurrency:
-  group: dev-image-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.user.login || github.actor }}
+  group: dev-image-${{ github.repository }}-${{ github.actor }}
   cancel-in-progress: false
 
 jobs:
   build:
-    # Not for forks, nor for Dependabot, whose unreviewed packages would install next to a write token.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.action == 'opened' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       packages: write
-    env:
-      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.HEAD_SHA }}
           persist-credentials: false
 
       - name: Image label
         id: label
         run: node scripts/dev-images.mjs tag
         env:
-          CONTRIBUTOR: ${{ github.event.pull_request.user.login || github.actor }}
+          CONTRIBUTOR: ${{ github.actor }}
+          HEAD_SHA: ${{ github.sha }}
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -61,7 +49,7 @@ jobs:
           provenance: false
           tags: ghcr.io/avalon-initiative/pyn-docs:${{ steps.label.outputs.tag }}
           labels: org.opencontainers.image.version=${{ steps.label.outputs.tag }}
-          build-args: REVISION=${{ env.HEAD_SHA }}
+          build-args: REVISION=${{ github.sha }}
           secrets: |
             npm_token=${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
           cache-from: type=gha

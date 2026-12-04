@@ -97,12 +97,11 @@ CI builds and smoke-tests the image on every pull request without pushing it; ea
 NODE_AUTH_TOKEN=$(gh auth token) docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -t pyn-docs .
 ```
 
-A pull request to `main` opened from a branch of this repository (not from a fork or Dependabot) also publishes
-`:<contributor>-dev-<commit>` for `linux/amd64`, once; later pushes build nothing. Run the "Dev image" workflow by hand to
-build any branch. Each contributor keeps two dev images: after a successful push, anything older than the new one and the one before it is deleted. A
-failed build deletes nothing, and closing or merging a pull request deletes nothing. One contributor's runs go one at a
-time, across branches; if several are waiting, GitHub runs only the latest. The run summary names the image; nothing is
-deployed.
+Run the "Dev image" workflow by hand on any branch to publish `:<contributor>-dev-<commit>` for `linux/amd64`; opening
+or pushing to a pull request builds nothing. Each contributor keeps two dev images: after a successful push, anything
+older than the new one and the one before it is deleted. A failed build deletes nothing, and closing or merging a pull
+request deletes nothing. One contributor's runs go one at a time, across branches; if several are waiting, GitHub runs
+only the latest. The run summary names the image; nothing is deployed.
 
 To try it against local checkouts instead of git, mount their `docs/` read-only and set the source variables:
 
