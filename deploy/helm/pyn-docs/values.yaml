@@ -4,7 +4,9 @@ image:
   tag: ""
   pullPolicy: IfNotPresent
 
-replicas: 2
+# Each pod builds and refreshes its own copy, with its own asset file names, so a second pod behind the same address
+# makes pages request scripts it does not have.
+replicas: 1
 
 # The public address of the site (PYN_DOCS_BASE_URL); empty serves relative links only.
 baseUrl: ""
@@ -27,7 +29,7 @@ resources:
   limits:
     memory: 2Gi
 
-# At least this many pods stay up through a drain or an upgrade.
+# Applied only with more than one replica; on a single pod it would block node drains.
 podDisruptionBudget:
   minAvailable: 1
 
