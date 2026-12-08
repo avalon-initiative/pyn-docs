@@ -9,6 +9,8 @@ made there, never here. The site is built with [VitePress](https://vitepress.dev
 [`@avalon-initiative/pyn-common-ui`](https://github.com/avalon-initiative/pyn-common-ui), so it looks like the web app in
 light and dark.
 
+To change a page, see [Editing the documentation](EDITING.md).
+
 ## Run it locally
 
 Needs Node 22 or later, git, and checkouts of `pyn` and `pyn-web` next to this one (`../pyn`, `../pyn-web`). The
