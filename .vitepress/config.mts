@@ -84,6 +84,11 @@ export default defineConfig({
   srcExclude: process.env.PYN_DOCS_FIXTURES ? [] : ['a11y-fixture.md'],
   cleanUrls: true,
   lastUpdated: false,
+  // Served from the site root by the landing build, so every product version shares them.
+  head: [
+    ['link', { rel: 'icon', type: 'image/png', href: '/favicon.png' }],
+    ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
+  ],
   ignoreDeadLinks,
   ...(baseUrl ? { sitemap: { hostname: `${baseUrl}${build.base}` } } : {}),
   vite: {
