@@ -62,16 +62,19 @@ async function resolve(dir, rel) {
 export function createHandler(siteDir) {
   let index = { products: [] }
   let indexRead = 0
+  let reading
 
   async function products() {
     if (Date.now() - indexRead > 2000) {
       indexRead = Date.now()
-      try {
-        index = JSON.parse(await readFile(path.join(siteDir, 'versions.json'), 'utf8'))
-      } catch {
-        // Before the first build there is no index.
-      }
+      // Before the first build there is no index.
+      reading = readFile(path.join(siteDir, 'versions.json'), 'utf8')
+        .then((text) => {
+          index = JSON.parse(text)
+        })
+        .catch(() => {})
     }
+    await reading
     return index.products ?? []
   }
 
