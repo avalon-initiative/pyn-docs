@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createCssVariablesTheme } from 'shiki/core'
 import { parse } from 'yaml'
-import { defineConfig, type DefaultTheme } from 'vitepress'
+import { defineConfig, type DefaultTheme, type HeadConfig } from 'vitepress'
 import { BRAND, brandText } from './brand'
 import { sourceMarkdown } from './markdown'
 import { loadBuild, pageRef } from './products'
@@ -88,6 +88,17 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: '/favicon.png' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
+    // Link previews need an absolute address, so there are none without a public base URL.
+    ...(baseUrl
+      ? ([
+          ['meta', { property: 'og:type', content: 'website' }],
+          ['meta', { property: 'og:image', content: `${baseUrl}/link-preview.png` }],
+          ['meta', { property: 'og:image:width', content: '1200' }],
+          ['meta', { property: 'og:image:height', content: '630' }],
+          ['meta', { property: 'og:image:alt', content: "PYN: merge what can be merged, lock what shouldn't be." }],
+          ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+        ] satisfies HeadConfig[])
+      : []),
   ],
   ignoreDeadLinks,
   ...(baseUrl ? { sitemap: { hostname: `${baseUrl}${build.base}` } } : {}),
@@ -107,10 +118,14 @@ export default defineConfig({
   // Site data goes in a script file, so the inline scripts are the fixed ones the CSP allows (scripts/headers.mjs).
   metaChunk: true,
   // A proxy may drop a folder URL's trailing slash; put it back before the router resolves the page.
-  transformHead({ pageData }) {
-    if (pageData.relativePath !== 'index.md' && !pageData.relativePath.endsWith('/index.md')) return
-    const fix = "if(!location.pathname.endsWith('/'))history.replaceState(history.state,'',location.pathname+'/'+location.search+location.hash)"
-    return [['script', {}, fix]]
+  transformHead({ pageData, title, description }) {
+    const head: HeadConfig[] = []
+    if (baseUrl) head.push(['meta', { property: 'og:title', content: title }], ['meta', { property: 'og:description', content: description }])
+    if (pageData.relativePath === 'index.md' || pageData.relativePath.endsWith('/index.md')) {
+      const fix = "if(!location.pathname.endsWith('/'))history.replaceState(history.state,'',location.pathname+'/'+location.search+location.hash)"
+      head.push(['script', {}, fix])
+    }
+    return head
   },
   transformPageData(page) {
     const fm = page.frontmatter
