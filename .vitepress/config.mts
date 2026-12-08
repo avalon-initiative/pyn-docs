@@ -6,6 +6,7 @@ import { defineConfig, type DefaultTheme } from 'vitepress'
 import { BRAND, brandText } from './brand'
 import { sourceMarkdown } from './markdown'
 import { loadBuild, pageRef } from './products'
+import { slugify } from './slug'
 
 // One build is one product version, or the landing page (scripts/builder.mjs).
 const build = loadBuild()
@@ -94,6 +95,7 @@ export default defineConfig({
     // One theme of CSS variables, mapped onto the library's syntax tokens in theme/pyn.css.
     theme: createCssVariablesTheme({ name: 'pyn', variablePrefix: '--shiki-' }),
     config: sourceMarkdown(product),
+    anchor: { slugify },
     // `{...}` after an element would add attributes, event handlers among them.
     ...(product ? { attrs: { disable: true } } : {}),
   },
