@@ -196,6 +196,11 @@ does not exist yet reads "Coming later" (a hero action is left out).
 The top bar's quick links, `quickLinks` in `.vitepress/site.yml`, name pages the same way and link to
 `/<id>/latest/<path>`, so every build, old releases included, leads to the newest version of the page.
 
+## Contributing
+
+Not sure where to start? The [PYN Contributor Board](https://github.com/orgs/avalon-initiative/projects/4) lists the open work across all public PYN
+repositories. Begin with its [good first issues](https://github.com/orgs/avalon-initiative/projects/4/views/1), and comment `/claim` on an issue to reserve it.
+
 ## License
 
 Apache-2.0. See `LICENSE`.
