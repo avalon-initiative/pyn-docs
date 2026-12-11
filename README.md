@@ -9,6 +9,8 @@ made there, never here. The site is built with [VitePress](https://vitepress.dev
 [`@avalon-initiative/pyn-common-ui`](https://github.com/avalon-initiative/pyn-common-ui), so it looks like the web app in
 light and dark.
 
+To change a page, see [Editing the documentation](EDITING.md).
+
 ## Run it locally
 
 Needs Node 22 or later, git, and checkouts of `pyn` and `pyn-web` next to this one (`../pyn`, `../pyn-web`). The
@@ -193,6 +195,12 @@ does not exist yet reads "Coming later" (a hero action is left out).
 
 The top bar's quick links, `quickLinks` in `.vitepress/site.yml`, name pages the same way and link to
 `/<id>/latest/<path>`, so every build, old releases included, leads to the newest version of the page.
+
+## Contributing
+
+Not sure where to start? The [PYN Contributor Board](https://github.com/orgs/avalon-initiative/projects/4) lists the open work across all public PYN
+repositories. Begin with its [good first issues](https://github.com/orgs/avalon-initiative/projects/4/views/1), and comment `/claim` on an issue to reserve it.
+Ask questions in [Discussions](https://github.com/orgs/avalon-initiative/discussions) or on [Discord](https://discord.gg/FFDsFw9F4g).
 
 ## License
 
