@@ -17,15 +17,15 @@
   "devDependencies": {
     "@avalon-initiative/pyn-common-ui": "^0.1.82",
     "@axe-core/playwright": "^4.14.1",
-    "@scalar/api-reference": "1.85.0",
-    "@scalar/use-hooks": "0.5.1",
+    "@scalar/api-reference": "1.87.0",
+    "@scalar/use-hooks": "0.5.4",
     "@types/node": "^25.9.12",
     "parse5": "^8.0.1",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "shiki": "^3.23.0",
     "typescript": "^7.0.2",
     "vitepress": "^1.6.4",
-    "vue": "^3.5.46",
+    "vue": "^3.5.47",
     "yaml": "^2.9.1"
   },
   "engines": {
