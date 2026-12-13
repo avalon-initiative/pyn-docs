@@ -143,6 +143,7 @@ reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag
 | `sources.yml` | The products the site publishes: id (the URL prefix), name, repository and git URL, the code host's issue and file link templates, branch, release tag pattern and oldest version, docs path, local checkout, fallback nav, pages to leave out |
 | `nav/` | Fallback sidebars, in the `_nav.yml` format, for a source that has no `docs/_nav.yml` (yet, or at an older tag) |
 | `scripts/prepare-content.mjs` | Copies one product's docs into a build's source directory and builds its sidebar |
+| `scripts/api-page.mjs` | Writes the HTTP API pages for a source that has an `openapi` file: the API reference and a searchable list of operations, both added to the Reference section |
 | `scripts/builder.mjs` | Runs one VitePress build (a product version or the landing page) in a work directory |
 | `scripts/refresh.mjs` | The refresher |
 | `scripts/serve.mjs` | The static server (and, with `--refresh`, the refresher) |
@@ -156,7 +157,17 @@ reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag
 | `.vitepress/config.mts` | Site configuration, read per build from the descriptor the builder writes (`PYN_DOCS_BUILD`) |
 | `.vitepress/markdown.ts` | Build-time Markdown fixes for the sources |
 | `.vitepress/sanitize.ts` | The HTML allowlist for source pages |
-| `.vitepress/theme/` | The default theme extended with the pyn tokens (`pyn.css`), the landing hero and the version picker |
+| `.vitepress/site.yml` | Site-wide settings: the header's GitHub link and the top bar's quick links (`quickLinks`) |
+| `.vitepress/products.ts` | Reads a build's descriptor (`PYN_DOCS_BUILD`): its product, version and the product list; fills the issue and file link templates and resolves quick-link page references |
+| `.vitepress/brand.ts` | The rule that turns the product name into PYN in prose, leaving code, paths and package names as written |
+| `.vitepress/slug.ts` | The heading anchor rule, the code hosts' own, which the source repositories check their links against |
+| `.vitepress/env.d.ts` | The TypeScript declaration for `.vue` imports |
+| `.vitepress/theme/` | The default theme extended with the pyn tokens (`pyn.css`), the landing hero (`HomeHero.vue`) and the version picker (`VersionPicker.vue`) |
+| `.vitepress/theme/index.ts`, `.vitepress/theme/Layout.vue` | The theme's entry and layout: the pyn styles, the version picker, quick links, landing hero and API reference in the default layout's slots; a link into another product's build loads as a full page |
+| `.vitepress/theme/QuickLinks.vue` | The top bar's quick links, from `site.yml` |
+| `.vitepress/theme/ApiReference.vue` | The HTTP API reference (Scalar), on a page whose front matter names an `apiSpec` |
+| `.vitepress/theme/VPSidebarItem.vue` | An override of VitePress's sidebar item: a section header without a link is one button that announces whether it is open, toggles on Space too and remembers open sections; swapped in by `config.mts` |
+| `.vitepress/theme/site.ts` | The theme data and `/versions.json` types, and the rule for when a link leaves the build |
 
 Served layout, under `$PYN_DOCS_DATA/site`: `versions.json`, `_root` (the landing build) and `<product>/<version>`, each
 a link to a build in `$PYN_DOCS_DATA/builds`.
