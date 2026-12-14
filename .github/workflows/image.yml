@@ -42,7 +42,5 @@ jobs:
             ghcr.io/avalon-initiative/pyn-docs:main
             ghcr.io/avalon-initiative/pyn-docs:sha-${{ steps.rev.outputs.short }}
           build-args: REVISION=${{ github.sha }}
-          secrets: |
-            npm_token=${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

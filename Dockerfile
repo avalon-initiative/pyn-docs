@@ -1,15 +1,11 @@
 # syntax=docker/dockerfile:1.7
 # The docs site: serves the last good builds from /data and rebuilds changed product versions in the same process.
-# Build: docker build --secret id=npm_token,env=NODE_AUTH_TOKEN . (a token with read:packages for the component library).
 ARG NODE_IMAGE=node:22-alpine
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
-# The token is a BuildKit secret, so it never lands in a layer.
-RUN --mount=type=secret,id=npm_token,required=true \
-    NODE_AUTH_TOKEN="$(cat /run/secrets/npm_token)" npm ci --no-audit --no-fund \
-    && rm -rf /root/.npm
+RUN npm ci --no-audit --no-fund && rm -rf /root/.npm
 
 FROM ${NODE_IMAGE}
 ARG REVISION=unknown
