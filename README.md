@@ -14,11 +14,9 @@ To change a page, see [Editing the documentation](EDITING.md).
 ## Run it locally
 
 Needs Node 22 or later, git, and checkouts of `pyn` and `pyn-web` next to this one (`../pyn`, `../pyn-web`). The
-component library is published to GitHub Packages, which needs a token with `read:packages` even to install a public
-package:
+component library installs from the public npm registry, with no token:
 
 ```bash
-export NODE_AUTH_TOKEN=$(gh auth token)   # after `gh auth refresh -s read:packages`
 npm ci
 npm run dev            # the server docs from ../pyn/docs at http://localhost:5173/server/main/
 npm run dev -- web     # another product; `landing` for the landing page
@@ -93,10 +91,10 @@ and `state.json`) and `/tmp`. On start it serves the last good builds from `/dat
 answers while the server is up (`"ready": true` once a landing page is built) and backs the image's health check.
 
 CI builds and smoke-tests the image on every pull request without pushing it; each push to `main` publishes `:main` and
-`:sha-<commit>`. Images are built by CI only. To build one by hand, pass the package token as a BuildKit secret:
+`:sha-<commit>`. Images are built by CI only. To build one by hand:
 
 ```bash
-NODE_AUTH_TOKEN=$(gh auth token) docker build --secret id=npm_token,env=NODE_AUTH_TOKEN -t pyn-docs .
+docker build -t pyn-docs .
 ```
 
 Run the "Dev image" workflow by hand on any branch to publish `:<contributor>-dev-<commit>` for `linux/amd64`; opening
