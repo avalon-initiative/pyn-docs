@@ -30,7 +30,7 @@ features:
     details: Shared and exclusive paths, commits, branches, merging and locks.
   - title: Coding Agents
     page: server/guides/work-with-coding-agents
-    details: Give each coding agent a token, a clone and locks of its own, so agents cannot overwrite each other or the team.
+    details: Give each coding agent a token, a folder and locks of its own, so agents cannot overwrite each other or the team.
   - title: Guides
     section: Guides
     details: Moving from git or Perforce, game engine projects and troubleshooting.
