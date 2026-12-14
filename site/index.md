@@ -3,8 +3,8 @@ layout: home
 title: PYN Docs
 titleTemplate: false
 pynHero:
-  eyebrow: pyn documentation
-  heading: Merge what can be merged, lock what shouldn't be.
+  eyebrow: PYN documentation
+  heading: Merge freely. Lock deliberately.
   lede: pyn is version control with git-style collaboration for files that merge and server-enforced exclusive checkout for files that don't, set per path in a versioned policy. People and coding agents get locks of their own.
   actions:
     - text: Get Started

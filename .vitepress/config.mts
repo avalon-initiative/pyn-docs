@@ -75,7 +75,7 @@ const ignoreDeadLinks = build.strict
 export default defineConfig({
   title: 'PYN Docs',
   titleTemplate: product ? `:title | ${product.name} ${version?.label ?? ''}`.trimEnd() : ':title | PYN Docs',
-  description: 'Documentation for PYN: merge what can be merged, lock what shouldn\'t be.',
+  description: 'Documentation for PYN, version control for code and the files that cannot be merged.',
   lang: 'en',
   base: build.base,
   srcDir: build.srcDir,
@@ -95,7 +95,7 @@ export default defineConfig({
           ['meta', { property: 'og:image', content: `${baseUrl}/link-preview.png` }],
           ['meta', { property: 'og:image:width', content: '1200' }],
           ['meta', { property: 'og:image:height', content: '630' }],
-          ['meta', { property: 'og:image:alt', content: "PYN: merge what can be merged, lock what shouldn't be." }],
+          ['meta', { property: 'og:image:alt', content: 'PYN: Version control, evolved.' }],
           ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
         ] satisfies HeadConfig[])
       : []),
