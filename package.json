@@ -15,7 +15,7 @@
     "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
-    "@avalon-initiative/pyn-common-ui": "^0.3.7",
+    "@avalon-initiative/pyn-common-ui": "^0.3.8",
     "@axe-core/playwright": "^4.14.1",
     "@scalar/api-reference": "1.87.0",
     "@scalar/use-hooks": "0.5.4",
