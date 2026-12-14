@@ -13,13 +13,15 @@ baseUrl: ""
 # Seconds between checks for changed documentation sources (PYN_DOCS_REFRESH_INTERVAL).
 refreshIntervalSeconds: 300
 
-# The builds and clones live in an emptyDir and are rebuilt from the sources after a restart; the first build takes
-# about two minutes, and a pod is ready only once the landing page exists.
+# The builds and clones live in an emptyDir and are rebuilt from the sources after a restart. A pod is ready once main
+# and the newest release of each product and the landing page exist (about 80 s); the other releases fill in after,
+# newest first (about 16 min for 50 versions). All versions measured 0.83Gi, about 15Mi more per release, and a rebuild
+# holds one extra version beside the old one, so 2Gi leaves room for roughly 70 more releases.
 dataSizeLimit: 2Gi
 
-# The in-process site build is the peak, about 1.5Gi measured; steady state is about 50Mi. The request covers the peak so
-# the scheduler never overcommits a node when a build runs, and the Node heap is set below the limit (Node sizes it from
-# the container limit and ran out of heap at 1Gi).
+# The in-process site build is the peak: 1.9Gi resident measured in a full refresh of all versions (1.5Gi was measured
+# with one version per minor line), steady state about 50Mi. The Node heap is set below the limit (Node sizes it from the
+# container limit and ran out of heap at 1Gi).
 nodeMaxOldSpaceMB: 1536
 
 resources:
