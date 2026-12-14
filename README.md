@@ -43,10 +43,10 @@ PYN_DOCS_FIXTURES=1 npm run build && npm run a11y
 
 ## Versions and the refresher
 
-Each product is published per version under `/<product>/<version>/`: every release tag from `minVersion` up, named by its
+Each product is published per version under `/<product>/<version>/`: the newest release tags from `minVersion` up, named by their
 full number (`/server/0.4.7/`), and `main` for unreleased work. A tag suffix of `-hotfix` or `-hotfix.N` replaces the
 plain tag of the same number (the highest wins); any other suffix (`-alpha`, `-testing`) is only part of a release's
-name, and the version is still `X.Y.Z`. All releases are kept; `keep: N` on a source limits it to the newest N. `/<product>/`
+name, and the version is still `X.Y.Z`. `keep` on a source sets how many of the newest releases are published, 3 for now; without it, all are. `/<product>/`
 redirects to the newest release, `/<product>/<X.Y>/<page>` to the newest release of that line (keeping the path and
 query), and `/<product>/latest/<page>` to the newest release that has that page, else to `main`, so a link to a page
 added since the last release works before the next one. Every product version is its own VitePress build with its own
