@@ -64,6 +64,7 @@ when the list is long), so a page built for an old release still lists the newer
    into a cache, a build into a new directory, and an atomic switch of the served link to it. A release is built once
    and kept; a hotfix tag replaces the build of its number.
 3. A failed build is logged and the last good build stays; the same commit is not retried until it or the site changes.
+   A failed fetch is retried on the next pass. A build that stopped the process twice counts as failed.
 4. `/versions.json` lists only versions that are built, and the landing page is rebuilt when a newest release changed.
 
 The order matters on a cold start: `main` and the newest release of every product build first, then `/versions.json`

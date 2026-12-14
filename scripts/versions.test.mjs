@@ -87,7 +87,7 @@ test('/<product>/<X.Y>/<page> redirects to the newest X.Y.Z, keeping path and qu
 })
 
 // refreshAll with the git listing and the builds replaced.
-async function runRefresh({ lists, onBuild, onLanding, legacy, failing }) {
+async function runRefresh({ lists, onBuild, onLanding, legacy, failing, transient = false, interrupted, retry = true }) {
   const data = await mkdtemp(path.join(tmpdir(), 'docs-refresh-'))
   process.env.PYN_DOCS_DATA = data
   const { refreshAll } = await import('./refresh.mjs?' + data)
@@ -95,7 +95,7 @@ async function runRefresh({ lists, onBuild, onLanding, legacy, failing }) {
   await mkdir(siteDir, { recursive: true })
   const built = []
   let call = 0
-  const state = { builds: {}, failed: {} }
+  const state = { builds: {}, failed: {}, ...(interrupted ? { interrupted } : {}) }
   if (legacy) {
     const dir = path.join(data, 'builds', 'server', `${legacy}-old`)
     await mkdir(dir, { recursive: true })
@@ -105,7 +105,7 @@ async function runRefresh({ lists, onBuild, onLanding, legacy, failing }) {
   }
   const ctx = {
     local: false,
-    retry: true,
+    retry,
     siteDir,
     stateFile: path.join(data, 'state.json'),
     site: 's',
@@ -117,7 +117,7 @@ async function runRefresh({ lists, onBuild, onLanding, legacy, failing }) {
       wanted: async () => lists(call),
       buildVersion: async (src, v) => {
         built.push(v.id)
-        if (failing?.includes(v.id)) throw new Error('boom')
+        if (failing?.includes(v.id)) throw Object.assign(new Error('boom'), { transient })
         const dir = path.join(data, 'builds', src.id, v.id)
         await mkdir(dir, { recursive: true })
         await mkdir(path.join(siteDir, src.id), { recursive: true })
@@ -176,4 +176,49 @@ test('an X.Y build from the old layout is removed only once its replacement is s
   const failed = await runRefresh({ lists, legacy: '0.3', failing: ['0.3.0'] })
   assert.deepEqual(failed.listed, ['main', '0.4.2', '0.3'])
   assert.equal(failed.exists('0.3'), true)
+})
+
+test('a failed fetch is tried again on the next pass, a failed build is not', async () => {
+  const lists = () => [v('0.4.2'), v('0.3.0'), v('main')]
+  const fetch = await runRefresh({ lists, failing: ['0.3.0'], transient: true })
+  assert.deepEqual(fetch.ctx.state.failed, {})
+  const build = await runRefresh({ lists, failing: ['0.3.0'] })
+  assert.deepEqual(build.ctx.state.failed, { 'server/0.3.0': '0.3.0:s' })
+  assert.deepEqual(build.ctx.state.interrupted, {})
+})
+
+test('a build that stopped the process twice no longer holds up the others', async () => {
+  const lists = () => [v('0.4.2'), v('0.4.1'), v('0.3.0'), v('main')]
+  const at = (times) => ({ 'server/0.4.1': { key: '0.4.1:s', times } })
+  assert.deepEqual((await runRefresh({ lists, retry: false, interrupted: at(1) })).built, ['0.4.2', 'main', '0.4.1', '0.3.0'])
+  assert.deepEqual((await runRefresh({ lists, retry: false, interrupted: at(2) })).built, ['0.4.2', 'main', '0.3.0'])
+})
+
+test('builds left behind by a stopped process are removed, used and served ones stay', async (t) => {
+  const data = await mkdtemp(path.join(tmpdir(), 'docs-orphans-'))
+  t.after(() => rm(data, { recursive: true, force: true }))
+  const { removeOrphans } = await import('./refresh.mjs')
+  const builds = path.join(data, 'builds')
+  const siteDir = path.join(data, 'site')
+  for (const name of ['used', 'served', 'orphan']) await mkdir(path.join(builds, 'server', name), { recursive: true })
+  await mkdir(path.join(siteDir, 'server'), { recursive: true })
+  await symlink('../../builds/server/served', path.join(siteDir, 'server', '0.4.1'))
+  await removeOrphans(builds, { siteDir, state: { builds: { server: { '0.4.2': { dir: path.join(builds, 'server', 'used') } } } } })
+  assert.deepEqual(['used', 'served', 'orphan'].map((name) => existsSync(path.join(builds, 'server', name))), [true, true, false])
+})
+
+test('redirects keep escaped characters escaped', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'docs-redirect-'))
+  await writeFile(path.join(dir, 'versions.json'), JSON.stringify({ products: [{ id: 'server', latest: '0.4.7', versions: [{ id: '0.4.7' }] }] }))
+  const server = createServer(createHandler(dir))
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(async () => {
+    server.close()
+    await rm(dir, { recursive: true, force: true })
+  })
+  for (const page of ['a%3Fb', '%E2%82%AC', '%0D%0AX%3A1', 'concepts/locks?x=1']) {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/server/0.4/${page}`, { redirect: 'manual' })
+    assert.equal(res.status, 302)
+    assert.equal(res.headers.get('location'), `/server/0.4.7/${page}`)
+  }
 })

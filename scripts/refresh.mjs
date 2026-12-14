@@ -6,7 +6,7 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { lstat, mkdir, rm } from 'node:fs/promises'
+import { lstat, mkdir, readdir, realpath, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
@@ -94,7 +94,13 @@ async function buildVersion(source, version, ctx) {
   const started = Date.now()
   let docsDir = version.local
   let commit = version.commit
-  if (!docsDir) ({ docsDir, commit } = await checkout(source, version))
+  if (!docsDir) {
+    try {
+      ;({ docsDir, commit } = await checkout(source, version))
+    } catch (err) {
+      throw Object.assign(err, { transient: true })
+    }
+  }
   const outDir = path.join(dataDir, 'builds', source.id, `${version.id}-${commit.replace(/^local-/, '').slice(0, 12)}-${stamp()}`)
   try {
     await buildProduct({ source, docsDir, ref: version.ref, version: { id: version.id, label: version.label, ...(version.unreleased ? { unreleased: true } : {}) }, outDir, work: path.join(dataDir, 'work', 'build'), strict: ctx.strict })
@@ -121,8 +127,10 @@ function isStale(source, version, ctx) {
   const key = `${version.commit}:${ctx.site}`
   if (ctx.attempted.has(`${name}:${key}`)) return false
   if (ctx.state.builds[source.id]?.[version.id]?.key === key && existsSync(path.join(ctx.siteDir, name))) return false
-  // In the loop a failed build is retried when its source or the site changes, not on every pass.
-  return ctx.retry || ctx.state.failed[name] !== key
+  // In the loop a failed build is retried when its source or the site changes, not on every pass. A build that stopped
+  // the process twice (out of memory, for example) counts as failed, so it cannot hold up the rest after each restart.
+  const interrupted = ctx.state.interrupted?.[name]
+  return ctx.retry || (ctx.state.failed[name] !== key && !(interrupted?.key === key && interrupted.times >= 2))
 }
 
 async function ensureBuilt(source, version, ctx) {
@@ -131,6 +139,9 @@ async function ensureBuilt(source, version, ctx) {
   const builds = (ctx.state.builds[source.id] ??= {})
   const have = builds[version.id]
   ctx.attempted.add(`${name}:${key}`)
+  const interrupted = (ctx.state.interrupted ??= {})
+  interrupted[name] = { key, times: interrupted[name]?.key === key ? interrupted[name].times + 1 : 1 }
+  await writeJson(ctx.stateFile, ctx.state)
   try {
     const { dir, commit } = await deps(ctx).buildVersion(source, version, ctx)
     if (have?.dir && have.dir !== dir) await rm(have.dir, { recursive: true, force: true })
@@ -138,10 +149,26 @@ async function ensureBuilt(source, version, ctx) {
     delete ctx.state.failed[name]
   } catch (err) {
     ctx.failures++
-    ctx.state.failed[name] = key
+    // A fetch that failed is tried again on the next pass.
+    if (!err.transient) ctx.state.failed[name] = key
     console.error(`${name}: build of ${version.ref} failed${have ? ', still serving the last good build' : ''}:\n${err.message}`)
   }
+  delete interrupted[name]
   await writeJson(ctx.stateFile, ctx.state)
+}
+
+// Removes builds that neither the state nor a served link points to, as a stopped process leaves behind.
+export async function removeOrphans(buildsDir, ctx) {
+  const dirs = async (dir) => (await readdir(dir).catch(() => [])).map((name) => path.join(dir, name))
+  const used = new Set([ctx.state.landing?.dir, ...Object.values(ctx.state.builds).flatMap((builds) => Object.values(builds).map((b) => b.dir))])
+  for (const entry of await dirs(ctx.siteDir)) {
+    for (const link of [entry, ...(await dirs(entry))]) used.add(await realpath(link).catch(() => null))
+  }
+  for (const group of await dirs(buildsDir)) {
+    for (const dir of await dirs(group)) {
+      if (!used.has(dir) && !used.has(await realpath(dir))) await rm(dir, { recursive: true, force: true })
+    }
+  }
 }
 
 // Versions no longer wanted (a source moved to local mode, minVersion went up, the keep count) leave the site; an
@@ -276,6 +303,7 @@ export async function refresh({ local = false, retry = false } = {}) {
   ctx.state.builds ??= {}
   ctx.state.failed ??= {}
   const sources = await loadSources()
+  await removeOrphans(path.join(dataDir, 'builds'), ctx)
   await refreshAll(sources, ctx)
   ctx.state.refreshedAt = new Date().toISOString()
   await writeJson(stateFile, ctx.state)
