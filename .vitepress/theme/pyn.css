@@ -133,6 +133,17 @@
   font-variant-ligatures: var(--pyn-display-ligatures);
 }
 
+/* VitePress resets heading weights; the hero keeps the library's bold. */
+.pyn-home-hero h1 {
+  font-weight: 700;
+}
+
+/* A card without a link is not available yet: dashed and flat, as the web app draws it. */
+.VPHomeFeatures .VPFeature:not(.link) {
+  border: 1px dashed var(--pyn-border);
+  background-color: transparent;
+}
+
 .pyn-home-hero {
   max-width: 1152px;
   margin: 0 auto;

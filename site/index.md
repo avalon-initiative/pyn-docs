@@ -5,7 +5,7 @@ titleTemplate: false
 pynHero:
   eyebrow: pyn documentation
   heading: Merge what can be merged, lock what shouldn't be.
-  lede: pyn is version control with git-style collaboration for files that merge and server-enforced exclusive checkout for files that don't, set per path in a versioned policy.
+  lede: pyn is version control with git-style collaboration for files that merge and server-enforced exclusive checkout for files that don't, set per path in a versioned policy. People and coding agents get locks of their own.
   actions:
     - text: Get Started
       section: Get started
@@ -28,6 +28,9 @@ features:
   - title: Concepts
     section: Concepts
     details: Shared and exclusive paths, commits, branches, merging and locks.
+  - title: Coding Agents
+    page: server/guides/work-with-coding-agents
+    details: Give each coding agent a token, a clone and locks of its own, so agents cannot overwrite each other or the team.
   - title: Guides
     section: Guides
     details: Moving from git or Perforce, game engine projects and troubleshooting.
