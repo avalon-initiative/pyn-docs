@@ -23,6 +23,7 @@ import {
   writeJson,
 } from './builder.mjs'
 import { checkSource } from './prepare-content.mjs'
+import { isSuperseded, releases, siteIndex, splitBuildOrder } from './versions.mjs'
 
 export const dataDir = path.resolve(process.env.PYN_DOCS_DATA || path.join(root, '.data'))
 
@@ -35,54 +36,6 @@ function git(args, cwd) {
       (err, stdout, stderr) => (err ? reject(new Error(`git ${args[0]}: ${(stderr || err.message).trim()}`)) : resolve(stdout)),
     )
   })
-}
-
-function versionNumber(v) {
-  return v.split('.').map(Number)
-}
-
-function compareParts(a, b) {
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const d = (a[i] ?? 0) - (b[i] ?? 0)
-    if (d) return d
-  }
-  return 0
-}
-
-// SemVer precedence for the pre-release part: a release outranks its pre-releases.
-function comparePre(a, b) {
-  if (a === b) return 0
-  if (!a) return 1
-  if (!b) return -1
-  const x = a.split('.')
-  const y = b.split('.')
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    if (x[i] === undefined) return -1
-    if (y[i] === undefined) return 1
-    const nx = /^\d+$/.test(x[i])
-    const ny = /^\d+$/.test(y[i])
-    if (nx && ny && Number(x[i]) !== Number(y[i])) return Number(x[i]) - Number(y[i])
-    if (nx !== ny) return nx ? -1 : 1
-    if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1
-  }
-  return 0
-}
-
-// The newest tag of each MAJOR.MINOR line at or above minVersion, newest line first.
-export function releases(source, tags) {
-  const pattern = new RegExp(source.tags)
-  const min = versionNumber(String(source.minVersion ?? '0.0'))
-  const lines = new Map()
-  for (const [tag, commit] of tags) {
-    const g = pattern.exec(tag)?.groups
-    if (!g) continue
-    const id = `${Number(g.major)}.${Number(g.minor)}`
-    if (compareParts(versionNumber(id), min) < 0) continue
-    const cand = { id, tag, commit, patch: Number(g.patch ?? 0), pre: g.pre ?? '' }
-    const best = lines.get(id)
-    if (!best || cand.patch - best.patch > 0 || (cand.patch === best.patch && comparePre(cand.pre, best.pre) > 0)) lines.set(id, cand)
-  }
-  return [...lines.values()].sort((a, b) => compareParts(versionNumber(b.id), versionNumber(a.id)))
 }
 
 async function remoteRefs(source) {
@@ -154,42 +107,52 @@ async function buildVersion(source, version, ctx) {
   return { dir: outDir, commit }
 }
 
-async function refreshProduct(source, ctx) {
-  checkSource(source)
+// ctx.deps replaces the git listing and the builds in tests.
+const deps = (ctx) => ctx.deps ?? { wanted, buildVersion, refreshLanding }
+
+function sourceDir(source, ctx) {
   const envDir = process.env[source.local.env]
-  const localDir = envDir ? path.resolve(envDir) : ctx.local ? path.resolve(root, source.local.default) : null
+  return envDir ? path.resolve(envDir) : ctx.local ? path.resolve(root, source.local.default) : null
+}
+
+// A version is tried once per pass for a given commit, so a failure does not loop; a newer commit is tried again.
+function isStale(source, version, ctx) {
+  const name = `${source.id}/${version.id}`
+  const key = `${version.commit}:${ctx.site}`
+  if (ctx.attempted.has(`${name}:${key}`)) return false
+  if (ctx.state.builds[source.id]?.[version.id]?.key === key && existsSync(path.join(ctx.siteDir, name))) return false
+  // In the loop a failed build is retried when its source or the site changes, not on every pass.
+  return ctx.retry || ctx.state.failed[name] !== key
+}
+
+async function ensureBuilt(source, version, ctx) {
+  const name = `${source.id}/${version.id}`
+  const key = `${version.commit}:${ctx.site}`
   const builds = (ctx.state.builds[source.id] ??= {})
-  let list
+  const have = builds[version.id]
+  ctx.attempted.add(`${name}:${key}`)
   try {
-    list = await wanted(source, localDir)
+    const { dir, commit } = await deps(ctx).buildVersion(source, version, ctx)
+    if (have?.dir && have.dir !== dir) await rm(have.dir, { recursive: true, force: true })
+    builds[version.id] = { key, commit, ref: version.ref, label: version.label, unreleased: !!version.unreleased, dir, builtAt: new Date().toISOString() }
+    delete ctx.state.failed[name]
   } catch (err) {
-    console.error(`${source.id}: cannot list versions, keeping the current builds: ${err.message}`)
     ctx.failures++
-    return
+    ctx.state.failed[name] = key
+    console.error(`${name}: build of ${version.ref} failed${have ? ', still serving the last good build' : ''}:\n${err.message}`)
   }
-  for (const version of list) {
-    const name = `${source.id}/${version.id}`
-    const key = `${version.commit}:${ctx.site}`
-    const have = builds[version.id]
-    if (have?.key === key && existsSync(path.join(ctx.siteDir, name))) continue
-    // In the loop a failed build is retried when its source or the site changes, not on every pass.
-    if (!ctx.retry && ctx.state.failed[name] === key) continue
-    try {
-      const { dir, commit } = await buildVersion(source, version, ctx)
-      if (have?.dir && have.dir !== dir) await rm(have.dir, { recursive: true, force: true })
-      builds[version.id] = { key, commit, ref: version.ref, label: version.label, unreleased: !!version.unreleased, dir, builtAt: new Date().toISOString() }
-      delete ctx.state.failed[name]
-    } catch (err) {
-      ctx.failures++
-      ctx.state.failed[name] = key
-      console.error(`${name}: build of ${version.ref} failed${have ? ', still serving the last good build' : ''}:\n${err.message}`)
-    }
-    await writeJson(ctx.stateFile, ctx.state)
-  }
-  // Versions no longer wanted (a source moved to local mode, or minVersion went up) leave the site.
+  await writeJson(ctx.stateFile, ctx.state)
+}
+
+// Versions no longer wanted (a source moved to local mode, minVersion went up, the keep count) leave the site; an
+// older layout's X.Y version stays until a full version of its line is built.
+async function prune(source, list, ctx) {
+  const builds = ctx.state.builds[source.id] ?? {}
   const keep = new Set(list.map((v) => v.id))
   for (const id of Object.keys(builds)) {
     if (keep.has(id)) continue
+    const legacy = /^\d+\.\d+$/.test(id)
+    if (legacy && !isSuperseded(id, Object.keys(builds))) continue
     await rm(path.join(ctx.siteDir, source.id, id), { force: true })
     await rm(builds[id].dir, { recursive: true, force: true })
     delete builds[id]
@@ -197,21 +160,60 @@ async function refreshProduct(source, ctx) {
   }
 }
 
-function orderVersions(builds) {
-  return Object.entries(builds)
-    .map(([id, b]) => ({ id, label: b.label, ...(b.unreleased ? { unreleased: true } : { tag: b.ref }) }))
-    .sort((a, b) => (a.unreleased ? -1 : b.unreleased ? 1 : compareParts(versionNumber(b.id), versionNumber(a.id))))
+// versions.json lists only what is built; the landing page follows the newest releases.
+async function publish(sources, lists, ctx) {
+  for (const source of sources) if (lists.has(source.id)) await prune(source, lists.get(source.id), ctx)
+  for (const id of Object.keys(ctx.state.builds)) {
+    if (sources.some((s) => s.id === id)) continue
+    for (const b of Object.values(ctx.state.builds[id])) await rm(b.dir, { recursive: true, force: true })
+    await rm(path.join(ctx.siteDir, id), { recursive: true, force: true })
+    delete ctx.state.builds[id]
+  }
+  const index = siteIndex(sources, ctx.state.builds, (id, v) => existsSync(path.join(ctx.siteDir, id, v)))
+  await writeJson(path.join(ctx.siteDir, 'versions.json'), index)
+  await deps(ctx).refreshLanding(sources, index, ctx)
+  await writeJson(ctx.stateFile, ctx.state)
 }
 
-function siteIndex(sources, state) {
-  const products = []
+// Lists every product's wanted versions; a product that cannot be listed keeps its current builds (counted once per pass).
+async function listAll(sources, ctx) {
+  const lists = new Map()
   for (const source of sources) {
-    const versions = orderVersions(state.builds[source.id] ?? {})
-    if (!versions.length) continue
-    const latest = versions.find((v) => !v.unreleased)?.id ?? versions[0].id
-    products.push({ id: source.id, name: source.name, latest, versions })
+    checkSource(source)
+    try {
+      lists.set(source.id, await deps(ctx).wanted(source, sourceDir(source, ctx)))
+    } catch (err) {
+      console.error(`${source.id}: cannot list versions, keeping the current builds: ${err.message}`)
+      if (!ctx.listFailed.has(source.id)) ctx.failures++
+      ctx.listFailed.add(source.id)
+    }
   }
-  return { products }
+  return lists
+}
+
+// main and the newest release of every product come first and go live with the landing page; older releases follow
+// newest first, listed as each is built. The refs are listed again after every build, so a new commit on main or a new
+// tag goes ahead of the rest of the backfill.
+export async function refreshAll(sources, ctx) {
+  for (;;) {
+    const lists = await listAll(sources, ctx)
+    for (const source of sources) {
+      for (const v of splitBuildOrder(lists.get(source.id) ?? []).first) {
+        if (isStale(source, v, ctx)) await ensureBuilt(source, v, ctx)
+      }
+    }
+    await publish(sources, lists, ctx)
+    let next
+    for (const source of sources) {
+      const v = splitBuildOrder(lists.get(source.id) ?? []).later.find((x) => isStale(source, x, ctx))
+      if (v) {
+        next = [source, v]
+        break
+      }
+    }
+    if (!next) return
+    await ensureBuilt(next[0], next[1], ctx)
+  }
 }
 
 async function refreshLanding(sources, index, ctx) {
@@ -268,21 +270,13 @@ export async function refresh({ local = false, retry = false } = {}) {
     site: [await siteHash(), process.env.PYN_DOCS_BASE_URL ?? '', process.env.PYN_DOCS_FIXTURES ?? ''].join('|'),
     state: await readJson(stateFile, {}),
     failures: 0,
+    attempted: new Set(),
+    listFailed: new Set(),
   }
   ctx.state.builds ??= {}
   ctx.state.failed ??= {}
   const sources = await loadSources()
-  for (const source of sources) await refreshProduct(source, ctx)
-  // Products no longer in the sources file leave the site.
-  for (const id of Object.keys(ctx.state.builds)) {
-    if (sources.some((s) => s.id === id)) continue
-    for (const b of Object.values(ctx.state.builds[id])) await rm(b.dir, { recursive: true, force: true })
-    await rm(path.join(siteDir, id), { recursive: true, force: true })
-    delete ctx.state.builds[id]
-  }
-  const index = siteIndex(sources, ctx.state)
-  await writeJson(path.join(siteDir, 'versions.json'), index)
-  await refreshLanding(sources, index, ctx)
+  await refreshAll(sources, ctx)
   ctx.state.refreshedAt = new Date().toISOString()
   await writeJson(stateFile, ctx.state)
   await rm(path.join(dataDir, 'work'), { recursive: true, force: true })

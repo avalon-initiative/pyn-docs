@@ -9,6 +9,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { SECURITY_HEADERS, SVG_CSP } from './headers.mjs'
 import { landingLink } from './builder.mjs'
+import { lineTarget } from './versions.mjs'
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -149,6 +150,9 @@ export function createHandler(siteDir) {
         // /<product>/ and /<product>/latest/... lead to the newest release.
         if (!second) return redirect(res, `/${product.id}/${product.latest}/${url.search}`)
         if (second === 'latest') return redirect(res, `/${product.id}/${await latestWith(product, rest.join('/'))}/${rest.join('/')}${url.search}`)
+        // An old /<product>/<X.Y>/ link goes to the newest release of that line.
+        const line = lineTarget(product.versions, second)
+        if (line) return redirect(res, `/${product.id}/${line}/${rest.join('/')}${url.search}`)
         if (!product.versions.some((v) => v.id === second)) return notFound(req, res)
         dir = path.join(siteDir, product.id, second)
         rel = rest.join('/')

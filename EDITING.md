@@ -18,7 +18,8 @@ A change in behaviour updates its page in the same pull request as the code.
 | Change | Where it shows | When |
 | --- | --- | --- |
 | Merged to `main` in `pyn` or `pyn-web` | the `main` version (`/server/main/`, `/web/main/`) | within about 5 minutes, no deploy |
-| A release tag in that repository | its minor version (`/server/0.4/`), which is what visitors see by default | when the site next refreshes |
+| A release tag in that repository | its own version (`/server/0.4.7/`); the newest release is what visitors see by default | when the site next refreshes |
+| A `-hotfix` tag of a release | replaces that release's version under the same number | when the site next refreshes |
 | Merged to `main` here | the whole site | after the new image is deployed |
 
 **A fix merged to `main` does not change the version people see by default. That needs a release of the product.** Server

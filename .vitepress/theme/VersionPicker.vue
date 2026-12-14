@@ -160,6 +160,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
   left: 0;
   z-index: 40;
   min-width: 220px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--vp-c-border);
   border-radius: 8px;

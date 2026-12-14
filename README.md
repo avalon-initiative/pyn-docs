@@ -45,23 +45,31 @@ PYN_DOCS_FIXTURES=1 npm run build && npm run a11y
 
 ## Versions and the refresher
 
-Each product is published per version under `/<product>/<version>/`: the newest release tag of each minor line
-(`/server/0.3/` is the newest `v0.3.x` tag) and `main` for unreleased work. `/<product>/` redirects to the newest
-release, and `/<product>/latest/<page>` to the newest release that has that page, else to `main`, so a link to a page
-added since the last release works before the next one. Every product version is its own VitePress build with its own search index, so search
-covers the selected product and version only; the landing page at `/` is a build of its own. A version picker in the
-top bar lists the product's versions, read at runtime from `/versions.json`, so a page built for an old release still
-lists the newer ones.
+Each product is published per version under `/<product>/<version>/`: every release tag from `minVersion` up, named by its
+full number (`/server/0.4.7/`), and `main` for unreleased work. A tag suffix of `-hotfix` or `-hotfix.N` replaces the
+plain tag of the same number (the highest wins); any other suffix (`-alpha`, `-testing`) is only part of a release's
+name, and the version is still `X.Y.Z`. All releases are kept; `keep: N` on a source limits it to the newest N. `/<product>/`
+redirects to the newest release, `/<product>/<X.Y>/<page>` to the newest release of that line (keeping the path and
+query), and `/<product>/latest/<page>` to the newest release that has that page, else to `main`, so a link to a page
+added since the last release works before the next one. Every product version is its own VitePress build with its own
+search index, so search covers the selected product and version only; the landing page at `/` is a build of its own. A
+version picker in the top bar lists the product's versions, read at runtime from `/versions.json` (the panel scrolls
+when the list is long), so a page built for an old release still lists the newer ones.
 
 `npm run refresh` (`scripts/refresh.mjs`) keeps the site up to date over plain git, with no code host API:
 
 1. `git ls-remote --tags --heads` on each product's git URL, keeping the tags that match its `tags` pattern from
    `minVersion` up, and its branch.
 2. For each version whose commit (or this site's own code) changed since the last build, a shallow fetch of that ref
-   into a cache, a build into a new directory, and an atomic switch of the served link to it. A tag is built once and
-   kept; a new patch tag replaces its minor line's build.
+   into a cache, a build into a new directory, and an atomic switch of the served link to it. A release is built once
+   and kept; a hotfix tag replaces the build of its number.
 3. A failed build is logged and the last good build stays; the same commit is not retried until it or the site changes.
-4. `/versions.json` and, when a newest release changed, the landing page are rebuilt.
+4. `/versions.json` lists only versions that are built, and the landing page is rebuilt when a newest release changed.
+
+The order matters on a cold start: `main` and the newest release of every product build first, then `/versions.json`
+and the landing page (which makes `/healthz` ready), then the older releases, newest first, each listed once built. The
+refs are listed again after every build, so a new commit on `main` or a new tag goes ahead of the rest of the backfill.
+A site built with `X.Y` versions migrates by itself: an old `X.Y` build is removed once a release of its line is served.
 
 `--once` runs one pass and exits 1 if anything failed; otherwise it runs a pass every `PYN_DOCS_REFRESH_INTERVAL`
 seconds (default 300). A product whose variable (`PYN_DOCS_SOURCE`, ...) is set is read from that directory as `main`

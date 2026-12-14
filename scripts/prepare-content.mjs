@@ -87,6 +87,7 @@ const REQUIRED = ['id', 'name', 'web', 'issueUrl', 'fileUrl', 'git', 'branch', '
 export function checkSource(source) {
   const missing = REQUIRED.filter((key) => !source[key])
   if (missing.length) throw new Error(`${source.id ?? 'source'}: sources.yml lacks ${missing.join(', ')}`)
+  if (source.keep !== undefined && !(Number.isInteger(source.keep) && source.keep > 0)) throw new Error(`${source.id}: keep must be a positive whole number`)
 }
 
 // src: the docs directory; outDir: the build's source directory; ref: the branch or tag the files link to.
