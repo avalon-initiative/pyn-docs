@@ -115,8 +115,6 @@ jobs:
           push: false
           load: true
           tags: pyn-docs:ci
-          secrets: |
-            npm_token=${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
