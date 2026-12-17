@@ -15,11 +15,11 @@
     "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
-    "@avalon-initiative/pyn-common-ui": "^0.3.8",
+    "@avalon-initiative/pyn-common-ui": "^0.3.11",
     "@axe-core/playwright": "^4.14.1",
-    "@scalar/api-reference": "1.87.0",
+    "@scalar/api-reference": "1.88.0",
     "@scalar/use-hooks": "0.5.4",
-    "@types/node": "^25.9.12",
+    "@types/node": "^25.9.13",
     "parse5": "^8.0.1",
     "playwright": "^1.65.2",
     "shiki": "^3.23.0",
