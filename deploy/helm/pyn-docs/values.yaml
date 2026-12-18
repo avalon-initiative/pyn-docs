@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/avalon-initiative/pyn-docs
-  # Required: an image tag such as sha-<short>. The release has no moving tag the site follows.
+  # Required: an image tag such as v<version>. The release has no moving tag the site follows.
   tag: ""
   pullPolicy: IfNotPresent
 

@@ -10,7 +10,7 @@ x-logging: &logging
 
 services:
   docs:
-    image: ghcr.io/avalon-initiative/pyn-docs:${PYN_DOCS_VERSION:?set PYN_DOCS_VERSION in .env (for example main)}
+    image: ghcr.io/avalon-initiative/pyn-docs:${PYN_DOCS_VERSION:?set PYN_DOCS_VERSION in .env (for example v0.1.0)}
     container_name: pyn-docs
     restart: unless-stopped
     logging: *logging

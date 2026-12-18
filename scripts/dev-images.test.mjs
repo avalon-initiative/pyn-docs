@@ -1,41 +1,41 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { devTag, overLimit } from './dev-images.mjs'
+import { childrenOf, devTag, mine, planPrune } from './dev-images.mjs'
 
-const sha = (c) => c.repeat(40)
-const version = (id, ...tags) => ({ id, created_at: `2026-01-${String(id).padStart(2, '0')}T00:00:00Z`, metadata: { container: { tags } } })
+const version = (id, ...tags) => ({ id, name: `sha256:${id}`, metadata: { container: { tags } } })
 const ids = (versions) => versions.map((v) => v.id).sort((a, b) => a - b)
 
-test('labels are lowercased and sanitised', () => {
-  assert.equal(devTag('LunarVagabond', 'a1b2c3d'.padEnd(40, '0')), 'lunarvagabond-dev-a1b2c3d')
-  assert.equal(devTag('renovate[bot]', sha('a')), 'renovate-bot-dev-aaaaaaa')
-  assert.equal(devTag('--A__b--', sha('a')), 'a-b-dev-aaaaaaa')
-  assert.ok(devTag('x'.repeat(300), sha('a')).length <= 128)
-  assert.throws(() => devTag('[]', sha('a')))
-  assert.throws(() => devTag('ann', 'main'))
+test('the tag is the lowercased, sanitised login plus -dev', () => {
+  assert.equal(devTag('LunarVagabond'), 'lunarvagabond-dev')
+  assert.equal(devTag('renovate[bot]'), 'renovate-bot-dev')
+  assert.equal(devTag('--A__b--'), 'a-b-dev')
+  assert.ok(devTag('x'.repeat(300)).length <= 128)
+  assert.throws(() => devTag('[]'))
 })
 
-test('keeps two dev images per contributor and never touches other tags', () => {
+test('the previous image of the tag goes, the new one stays', () => {
+  const versions = [version(1), version(2, 'ann-dev')]
+  assert.deepEqual(ids(planPrune(versions, 'ann-dev', new Set([1]))), [1])
+  assert.deepEqual(planPrune([version(2, 'ann-dev')], 'ann-dev', new Set([2])), [])
+})
+
+test('legacy hash tags go, other tags and people are never touched', () => {
   const versions = [
     version(1, 'ann-dev-1111111'),
-    version(2, 'ann-dev-2222222'),
-    version(3, 'ann-dev-3333333'),
-    version(4, 'ann-dev-4444444'),
-    version(5, 'bob-dev-5555555'),
-    version(6, 'ann-dev-6666666', 'main'),
-    version(7, 'ann-dev-7777777', 'sha-7777777'),
-    version(8, 'ann-dev-8888888', 'bob-dev-8888888'),
-    version(9, 'v1.0.0'),
-    version(10),
-    version(11, 'ann-x-dev-9999999'),
+    version(2, 'ann-dev'),
+    version(3, 'bob-dev'),
+    version(4, 'ann-x-dev'),
+    version(5, 'ann-dev-2222222', 'main'),
+    version(6, 'v1.0.0'),
+    version(7, 'ann-dev-3333333', 'bob-dev'),
+    version(8),
   ]
-  assert.deepEqual(ids(overLimit(versions, 'ann-dev-4444444')), [1, 2])
-  assert.deepEqual(ids(overLimit(versions.slice(0, 3), 'ann-dev-3333333')), [1])
-  assert.deepEqual(ids(overLimit(versions.slice(0, 2), 'ann-dev-2222222')), [])
-  assert.deepEqual(ids(overLimit(versions.slice(0, 1), 'ann-dev-1111111')), [])
+  assert.deepEqual(ids(planPrune(versions, 'ann-dev', new Set())), [1])
+  assert.deepEqual(ids(mine(versions, 'ann')), [1, 2])
 })
 
-test('the image just pushed survives even when its version is the oldest', () => {
-  const versions = [version(1, 'ann-dev-1111111'), version(2, 'ann-dev-2222222'), version(3, 'ann-dev-3333333')]
-  assert.deepEqual(ids(overLimit(versions, 'ann-dev-1111111')), [2])
+test('only untagged children of an index are returned', () => {
+  const versions = [version(31), version(32), version(33, 'v1.0.0'), version(34)]
+  const index = { manifests: [{ digest: 'sha256:31' }, { digest: 'sha256:33' }, { digest: 'sha256:32' }] }
+  assert.deepEqual(ids(childrenOf(index, versions)), [31, 32])
 })

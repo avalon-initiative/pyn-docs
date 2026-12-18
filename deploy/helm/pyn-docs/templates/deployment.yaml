@@ -42,7 +42,7 @@ spec:
               {{- include "pyn-docs.selector" . | nindent 14 }}
       containers:
         - name: docs
-          image: "{{ .Values.image.repository }}:{{ required "image.tag is required (for example sha-1a2b3c4)" .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required (for example v0.1.0)" .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
             - name: PYN_DOCS_BASE_URL

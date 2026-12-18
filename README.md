@@ -99,18 +99,18 @@ user and works with a read-only root filesystem: everything it writes goes to th
 and `state.json`) and `/tmp`. On start it serves the last good builds from `/data` at once, then refreshes. `/healthz`
 answers while the server is up (`"ready": true` once a landing page is built) and backs the image's health check.
 
-CI builds and smoke-tests the image on every pull request without pushing it; each push to `main` publishes `:main` and
-`:sha-<commit>`. Images are built by CI only. To build one by hand:
+CI builds and smoke-tests the image on every pull request without pushing it; nothing is published per commit. Pushing a
+`v*` tag (the owner's go) publishes `:v<version>` for `linux/amd64`, with no attestation copies. Images are built by CI only. To build one by hand:
 
 ```bash
 docker build -t pyn-docs .
 ```
 
-Run the "Dev image" workflow by hand on any branch to publish `:<contributor>-dev-<commit>` for `linux/amd64`; opening
-or pushing to a pull request builds nothing. Each contributor keeps two dev images: after a successful push, anything
-older than the new one and the one before it is deleted. A failed build deletes nothing, and closing or merging a pull
-request deletes nothing. One contributor's runs go one at a time, across branches; if several are waiting, GitHub runs
-only the latest. The run summary names the image; nothing is deployed.
+Run the "Dev image" workflow by hand on any branch to publish `:<login>-dev` (the lowercased GitHub login of whoever
+starts the run; there is no name input) for `linux/amd64`. Each developer has exactly one dev image: a build moves the tag,
+then deletes the previous image with its untagged children and any older `<login>-dev-<commit>` image. Opening or pushing
+to a pull request builds nothing, a failed build deletes nothing, and only versions tagged solely with that developer's dev
+tags are ever deleted. One contributor's runs go one at a time. The run summary names `<tag>@<digest>`; nothing is deployed.
 
 To try it against local checkouts instead of git, mount their `docs/` read-only and set the source variables:
 
@@ -121,11 +121,11 @@ docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --volume pyn-docs:/data 
 ```
 
 On Kubernetes, `deploy/helm/pyn-docs` runs it as a Deployment with an Ingress. The image tag is required and there is no
-moving tag, so a deploy is a version bump:
+moving tag, so a deploy is a version bump (a release tag in `pyn-releases`, such as `v0.1.0`):
 
 ```bash
 helm upgrade --install docs deploy/helm/pyn-docs --namespace docs --create-namespace \
-  --set image.tag=sha-<short> --set baseUrl=https://docs.example.com \
+  --set image.tag=v<version> --set baseUrl=https://docs.example.com \
   --set ingress.enabled=true --set ingress.className=traefik --set ingress.host=docs.example.com
 ```
 
@@ -140,7 +140,7 @@ address or another port needs that changed.
 `deploy/compose.yaml` runs it next to other services: read-only, a tmpfs `/tmp`, all capabilities dropped, no new
 privileges, a named volume for `/data`, a health check and capped logs. It publishes no ports; it joins the external
 network named by `PYN_DOCS_NETWORK` (default `pyn-docs`), which only the proxy or tunnel should also join and where it
-reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag such as `main`) and, optionally, `PYN_DOCS_BASE_URL`,
+reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag such as `v0.1.0`) and, optionally, `PYN_DOCS_BASE_URL`,
 `PYN_DOCS_REFRESH_INTERVAL` and `PYN_DOCS_SOURCES` in `.env` next to it.
 
 ## Layout
@@ -157,7 +157,7 @@ reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag
 | `scripts/headers.mjs` | The security headers the server sends |
 | `scripts/dev.mjs` | The dev server for one product or the landing page |
 | `scripts/a11y.mjs` | The accessibility check |
-| `scripts/dev-images.mjs` | Dev image labels and pruning, for `.github/workflows/dev-image.yml` |
+| `scripts/dev-images.mjs` | Dev image tag and pruning, for `.github/workflows/dev-image.yml` |
 | `Dockerfile`, `deploy/compose.yaml` | The image and a compose example |
 | `deploy/helm/pyn-docs/` | A Helm chart for the image |
 | `site/` | The landing page (`index.md`), the site's own pages and their `public/` files |
