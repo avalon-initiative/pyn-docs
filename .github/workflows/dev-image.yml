@@ -54,6 +54,8 @@ jobs:
           context: .
           platforms: linux/amd64
           push: true
+          labels: org.opencontainers.image.description=Development image for ${{ github.actor }}. Not for hosting; use a vX.Y.Z release.
+          annotations: org.opencontainers.image.description=Development image for ${{ github.actor }}. Not for hosting; use a vX.Y.Z release.
           provenance: false
           sbom: false
           tags: ghcr.io/avalon-initiative/pyn-docs:${{ steps.label.outputs.tag }}
