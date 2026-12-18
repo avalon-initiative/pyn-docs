@@ -107,7 +107,7 @@ docker build -t pyn-docs .
 ```
 
 Run the "Dev image" workflow by hand on any branch to publish `:<login>-dev` (the lowercased GitHub login of whoever
-starts the run; there is no name input) for `linux/amd64`. Each developer has exactly one dev image: a build moves the tag,
+starts the run; there is no name input) for `linux/amd64`. Every dev image is described on its registry page as "Development image for <login>. Not for hosting; use a vX.Y.Z release." (an image label and a manifest annotation set by the dev-image workflow). Each developer has exactly one dev image: a build moves the tag,
 then deletes the previous image with its untagged children and any older `<login>-dev-<commit>` image. Opening or pushing
 to a pull request builds nothing, a failed build deletes nothing, and only versions tagged solely with that developer's dev
 tags are ever deleted. One contributor's runs go one at a time. The run summary names `<tag>@<digest>`; nothing is deployed.
