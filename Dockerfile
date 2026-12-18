@@ -9,9 +9,12 @@ RUN npm ci --no-audit --no-fund && rm -rf /root/.npm
 
 FROM ${NODE_IMAGE}
 ARG REVISION=unknown
+ARG VERSION=dev
 LABEL org.opencontainers.image.title="pyn-docs" \
       org.opencontainers.image.source="https://github.com/avalon-initiative/pyn-docs" \
+      org.opencontainers.image.description="Releases are tagged vX.Y.Z; tags ending -dev are developer builds, not for use" \
       org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 RUN apk add --no-cache git tini \
     && mkdir /data && chown node:node /data
