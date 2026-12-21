@@ -15,17 +15,17 @@
     "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
-    "@avalon-initiative/pyn-common-ui": "^0.3.11",
+    "@avalon-initiative/pyn-common-ui": "^0.3.17",
     "@axe-core/playwright": "^4.14.1",
-    "@scalar/api-reference": "1.88.0",
-    "@scalar/use-hooks": "0.5.4",
+    "@scalar/api-reference": "1.89.0",
+    "@scalar/use-hooks": "0.5.7",
     "@types/node": "^25.9.13",
     "parse5": "^8.0.1",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.1",
     "shiki": "^3.23.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitepress": "^1.6.4",
-    "vue": "^3.5.47",
+    "vue": "^3.5.48",
     "yaml": "^2.9.1"
   },
   "engines": {
