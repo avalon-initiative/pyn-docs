@@ -20,6 +20,8 @@ RUN apk add --no-cache git tini \
     && mkdir /data && chown node:node /data
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+# Vite writes the bundled config here, and the root filesystem is read-only.
+RUN ln -s /tmp node_modules/.vite-temp
 COPY package.json package-lock.json sources.yml ./
 COPY nav ./nav
 COPY scripts ./scripts
