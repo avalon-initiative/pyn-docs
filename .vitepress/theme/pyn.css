@@ -171,40 +171,6 @@
   }
 }
 
-/* A word with a pixel staircase bitten out of its bottom corner and crumbs below. The text is untouched.
-   Pixelify's metrics: one font pixel, its baseline in the content box, and the last glyph's right edge. */
-.pyn-bite {
-  --pyn-px: 0.08em;
-  --pyn-base: 0.92em;
-  --pyn-edge: calc(100% - 0.056em);
-  position: relative;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(var(--pyn-base) - 5 * var(--pyn-px)),
-    calc(var(--pyn-edge) - 1 * var(--pyn-px)) calc(var(--pyn-base) - 5 * var(--pyn-px)),
-    calc(var(--pyn-edge) - 1 * var(--pyn-px)) calc(var(--pyn-base) - 3 * var(--pyn-px)),
-    calc(var(--pyn-edge) - 2 * var(--pyn-px)) calc(var(--pyn-base) - 3 * var(--pyn-px)),
-    calc(var(--pyn-edge) - 2 * var(--pyn-px)) calc(var(--pyn-base) - 2 * var(--pyn-px)),
-    calc(var(--pyn-edge) - 3 * var(--pyn-px)) calc(var(--pyn-base) - 2 * var(--pyn-px)),
-    calc(var(--pyn-edge) - 3 * var(--pyn-px)) calc(var(--pyn-base) + 0.03em),
-    100% calc(var(--pyn-base) + 0.03em),
-    100% 100%,
-    0 100%
-  );
-}
-
-.pyn-bite::after {
-  content: '';
-  position: absolute;
-  top: calc(var(--pyn-base) + var(--pyn-px));
-  right: calc(0.056em + var(--pyn-px));
-  width: var(--pyn-px);
-  height: var(--pyn-px);
-  background: currentColor;
-  box-shadow: calc(-1.5 * var(--pyn-px)) var(--pyn-px) currentColor;
-}
-
 /* Section rules and callout bars drawn as runs of pixels, at the width they already had. */
 .vp-doc h2,
 .vp-doc hr {
