@@ -133,6 +133,113 @@
   font-variant-ligatures: var(--pyn-display-ligatures);
 }
 
+/* Display text is set in the library's pixel face; body text, bold included, and code stay as they are. */
+:root {
+  --pyn-font-display: 'Pixelify Sans Variable', var(--pyn-font);
+  --pyn-display-ligatures: none;
+}
+
+.pyn-home-hero h1,
+.VPFeature .title,
+.VPSidebarItem.level-0 > .item .text,
+.VPDocAsideOutline .outline-title {
+  font-family: var(--pyn-font-display);
+  font-variant-ligatures: var(--pyn-display-ligatures);
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.pyn-home-hero h1 {
+  letter-spacing: 0;
+}
+
+/* Pixel letters blur together below these sizes; line heights are unchanged. */
+.VPFeature .title {
+  font-size: 18px;
+}
+
+.VPSidebarItem.level-0 > .item .text,
+.VPDocAsideOutline .outline-title {
+  font-size: 15px;
+}
+
+/* Keeps a page heading on the lines it took in the body font. */
+@media (max-width: 639px) {
+  .vp-doc h1 {
+    font-size: 26px;
+  }
+}
+
+/* Section rules and callout bars drawn as runs of pixels, at the width they already had. */
+.vp-doc h2,
+.vp-doc hr {
+  border-image: repeating-linear-gradient(90deg, var(--pyn-border-strong) 0 6px, transparent 6px 10px) 1;
+}
+
+.vp-doc .custom-block:is(.tip, .note, .warning, .danger, .caution, .important) {
+  border-left-color: transparent;
+  background-image: repeating-linear-gradient(180deg, var(--pyn-bar) 0 6px, transparent 6px 9px);
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-size: 3px 100%;
+}
+
+.vp-doc .custom-block:is(.tip, .note) {
+  --pyn-bar: var(--pyn-accent);
+}
+
+.vp-doc .custom-block.warning {
+  --pyn-bar: var(--pyn-attention);
+}
+
+.vp-doc .custom-block:is(.danger, .caution) {
+  --pyn-bar: var(--pyn-danger);
+}
+
+.vp-doc .custom-block.important {
+  --pyn-bar: var(--pyn-done);
+}
+
+/* A small pixel padlock before the hero's eyebrow. */
+.pyn-home-hero p:has(+ h1)::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 12px;
+  margin-right: 0.5em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h3v1H1zM0 1h1v2H0zM4 1h1v2H4zM0 3h5v1H0zM0 4h2v1H0zM3 4h2v1H3zM0 5h5v1H0z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Things that can be pressed lift off a hard pixel shadow. */
+.pyn-home-hero a,
+.VPFeature.link {
+  transition:
+    box-shadow 0.1s steps(2),
+    translate 0.1s steps(2),
+    border-color 0.25s,
+    background-color 0.25s;
+}
+
+.pyn-home-hero a:hover,
+.VPFeature.link:hover {
+  translate: -2px -2px;
+  box-shadow: 4px 4px 0 var(--pyn-border-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pyn-home-hero a,
+  .VPFeature.link {
+    transition: none;
+  }
+
+  .pyn-home-hero a:hover,
+  .VPFeature.link:hover {
+    translate: none;
+  }
+}
+
 /* VitePress resets heading weights; the hero keeps the library's bold. */
 .pyn-home-hero h1 {
   font-weight: 700;
