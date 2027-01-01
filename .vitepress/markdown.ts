@@ -1,5 +1,6 @@
 import path from 'node:path'
 import type { MarkdownRenderer } from 'vitepress'
+import { splitBite } from './bite'
 import { BRAND } from './brand'
 import { fillUrl, type Product } from './products'
 import { sanitize } from './sanitize'
@@ -112,6 +113,27 @@ function brandTokens(text: string, Ctor: TokenCtor): Token[] | null {
   return out
 }
 
+// Wraps the first thematic word of a page heading in a span; command names are left whole.
+function biteHeadings(md: MarkdownRenderer) {
+  md.core.ruler.push('pyn_bite', (state) => {
+    const Ctor = state.Token as unknown as TokenCtor
+    state.tokens.forEach((block, i) => {
+      const open = state.tokens[i - 1]
+      if (block.type !== 'inline' || !block.children || open?.type !== 'heading_open' || open.tag !== 'h1') return
+      if (/^pyn\b/i.test(block.content)) return
+      for (const [at, t] of block.children.entries()) {
+        const split = t.type === 'text' ? splitBite(t.content) : null
+        if (!split) continue
+        const [before, word, after] = split.map((content) => Object.assign(new Ctor('text', '', 0), { content }))
+        const start = new Ctor('pyn_bite_open', 'span', 1)
+        start.attrSet('class', 'pyn-bite')
+        block.children.splice(at, 1, before, start, word, new Ctor('pyn_bite_close', 'span', -1), after)
+        break
+      }
+    })
+  })
+}
+
 // A product build's pages are its docs/ at the source root; the landing build passes no product.
 export function sourceMarkdown(product?: Product) {
   return (md: MarkdownRenderer) => {
@@ -122,6 +144,7 @@ export function sourceMarkdown(product?: Product) {
         block.children = block.children.flatMap((t) => (t.type === 'text' ? (brandTokens(t.content, Ctor) ?? [t]) : [t]))
       }
     })
+    biteHeadings(md)
     if (!product) return
     inert(md)
     md.core.ruler.push('pyn_source_links', (state) => {

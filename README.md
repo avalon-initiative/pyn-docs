@@ -167,6 +167,7 @@ reaches the site as `http://pyn-docs:8080`. Set `PYN_DOCS_VERSION` (an image tag
 | `.vitepress/site.yml` | Site-wide settings: the header's GitHub link and the top bar's quick links (`quickLinks`) |
 | `.vitepress/products.ts` | Reads a build's descriptor (`PYN_DOCS_BUILD`): its product, version and the product list; fills the issue and file link templates and resolves quick-link page references |
 | `.vitepress/brand.ts` | The rule that turns the product name into PYN in prose, leaving code, paths and package names as written |
+| `.vitepress/bite.ts` | Which word of a page heading gets the bitten pixel effect (`.pyn-bite` in `theme/pyn.css`) |
 | `.vitepress/slug.ts` | The heading anchor rule, the code hosts' own, which the source repositories check their links against |
 | `.vitepress/env.d.ts` | The TypeScript declaration for `.vue` imports |
 | `.vitepress/theme/` | The default theme extended with the pyn tokens (`pyn.css`), the landing hero (`HomeHero.vue`) and the version picker (`VersionPicker.vue`) |
